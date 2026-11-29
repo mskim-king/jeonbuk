@@ -1,0 +1,328 @@
+"""전북혜택톡 — 맞춤형 전북 정착·복지 비서 (Streamlit)."""
+from __future__ import annotations
+
+import streamlit as st
+
+from src import ui
+from src.config import get_settings
+from src.eligibility import ELIGIBLE, INELIGIBLE, MAYBE, evaluate, rank
+from src.llm import answer_question
+from src.models import (
+    CATEGORIES,
+    INCOME_BANDS,
+    REGION_CHOICES,
+    STATUSES,
+    Policy,
+    Profile,
+)
+from src.rag import PolicyIndex, split_text_chunks, tfidf_rank
+from src.store import data_signature, load_policies
+from src.upload import UploadError, analyze_notice, extract_text
+
+st.set_page_config(
+    page_title="전북혜택톡 — 전북 정착·복지 비서",
+    page_icon="🌾",
+    layout="centered",
+    initial_sidebar_state="collapsed",
+)
+
+settings = get_settings()
+ss = st.session_state
+ss.setdefault("profile", Profile())
+ss.setdefault("messages", [])
+ss.setdefault("uploads", {})
+ss.setdefault("last_upload", None)
+ss.setdefault("large", False)
+
+ui.inject_css(large=bool(ss.large))
+
+
+# --- 캐시 --------------------------------------------------------------
+@st.cache_data(show_spinner=False)
+def _load(sig: str):
+    return load_policies()
+
+
+@st.cache_resource(show_spinner="공고 자료를 색인하는 중이에요…")
+def _index(sig: str, llm_enabled: bool, use_embeddings: bool) -> PolicyIndex:
+    policies, _ = load_policies()
+    return PolicyIndex(policies)
+
+
+sig = data_signature()
+policies, meta = _load(sig)
+index = _index(sig, settings.llm_enabled, settings.use_embeddings)
+
+# --- 상단 ---------------------------------------------------------------
+ui.hero(is_sample=(meta.mode == "sample"))
+_, right = st.columns([5, 2])
+with right:
+    st.toggle("큰 글씨", key="large", help="글자를 크게 보여드려요")
+
+tab_find, tab_chat, tab_upload, tab_info = st.tabs(
+    ["🔎 맞춤 혜택", "💬 AI 상담", "📄 공고문 분석", "ℹ️ 안내"]
+)
+
+CHECK_ICON = {True: "✅", False: "❌", None: "❔"}
+
+
+def render_policy(policy: Policy, verdict=None, key: str = "") -> None:
+    st.markdown(ui.policy_card(policy, verdict), unsafe_allow_html=True)
+    with st.expander("자격 판정 근거 · 신청 방법 보기"):
+        if verdict is not None:
+            for c in verdict.checks:
+                st.markdown(f"{CHECK_ICON[c.ok]} **{c.label}** — {c.detail}")
+            st.divider()
+        if policy.eligibility_text:
+            st.markdown(f"**지원 대상**  \n{policy.eligibility_text}")
+        if policy.how_to_apply:
+            st.markdown(f"**신청 방법**  \n{policy.how_to_apply}")
+        if policy.documents:
+            st.markdown("**제출 서류**  \n" + "  \n".join(f"- {d}" for d in policy.documents))
+        if policy.source_label:
+            st.caption(f"출처: {policy.source_label}")
+        if policy.is_sample:
+            st.caption("※ 샘플 데이터예요. 연도별로 조건이 바뀌니 원문 공고를 꼭 확인하세요.")
+        url = policy.apply_url or policy.source_url
+        if url.startswith("http"):
+            st.link_button("공고·신청 페이지 열기 ↗", url, key=f"lnk-{key}-{policy.id}")
+
+
+# --- 탭 1: 맞춤 혜택 ------------------------------------------------------
+with tab_find:
+    p: Profile = ss.profile
+    with st.form("profile_form"):
+        st.markdown("##### 내 정보를 알려주세요")
+        c1, c2 = st.columns(2)
+        age = c1.number_input(
+            "만 나이", min_value=15, max_value=90, value=p.age, step=1, placeholder="예: 28"
+        )
+        region = c2.selectbox(
+            "사는 곳",
+            REGION_CHOICES,
+            index=REGION_CHOICES.index(p.region) if p.region in REGION_CHOICES else None,
+            placeholder="시·군 선택",
+        )
+        c3, c4 = st.columns(2)
+        status = c3.selectbox(
+            "지금 상태",
+            STATUSES,
+            index=STATUSES.index(p.status) if p.status in STATUSES else None,
+            placeholder="하나 선택",
+        )
+        income_keys = list(INCOME_BANDS)
+        income = c4.selectbox(
+            "가구 소득 (기준 중위소득)",
+            income_keys,
+            index=income_keys.index(p.income_band) if p.income_band in income_keys else 0,
+            help="모르면 '잘 모르겠어요'를 선택하세요. 소득 조건은 '확인 필요'로 안내해요.",
+        )
+        interests = st.multiselect(
+            "관심 분야 (선택)", CATEGORIES, default=p.interests, placeholder="전체 보기"
+        )
+        submitted = st.form_submit_button("내게 맞는 혜택 찾기", type="primary")
+
+    if submitted:
+        if age is None or region is None or status is None:
+            st.warning("나이, 사는 곳, 지금 상태는 꼭 선택해 주세요.")
+        else:
+            ss.profile = Profile(
+                age=int(age), region=region, status=status, income_band=income, interests=interests
+            )
+            p = ss.profile
+
+    if not p.is_filled():
+        ui.empty_state(
+            "정보를 입력하면 맞춤 혜택을 알려드려요",
+            "나이·사는 곳·상태 3가지면 충분해요. 입력한 정보는 저장되지 않아요.",
+        )
+    else:
+        ranked = rank(policies, p)
+        counts = {ELIGIBLE: 0, MAYBE: 0, INELIGIBLE: 0}
+        for _, v in ranked:
+            counts[v.level] += 1
+        st.markdown(f"**{p.summary()}** 기준 결과예요.")
+        st.markdown(ui.stats_html(counts), unsafe_allow_html=True)
+
+        f1, f2 = st.columns([3, 2])
+        view = f1.radio("보기", ["전체", "해당 가능", "확인 필요", "해당 어려움"], horizontal=True)
+        show_closed = f2.toggle("마감된 공고도 보기", value=True)
+        level_of = {"해당 가능": ELIGIBLE, "확인 필요": MAYBE, "해당 어려움": INELIGIBLE}
+
+        shown = 0
+        for policy, verdict in ranked:
+            if view != "전체" and verdict.level != level_of[view]:
+                continue
+            if not show_closed and ui.period_state(policy)[0] == "마감":
+                continue
+            render_policy(policy, verdict, key="find")
+            shown += 1
+        if shown == 0:
+            ui.empty_state("조건에 맞는 사업이 없어요", "보기 조건을 바꾸거나 '전체'로 확인해 보세요.")
+        if meta.mode == "sample":
+            st.caption("샘플 사업 5건 기준이에요. 공공데이터 API 키를 설정하면 전북 전체 정책으로 확장돼요.")
+
+# --- 탭 2: AI 상담 --------------------------------------------------------
+SUGGESTIONS = [
+    "청년이 받을 수 있는 현금성 지원이 뭐가 있어요?",
+    "전북으로 이사 오면 신청할 수 있는 사업이 있나요?",
+    "신청할 때 어떤 서류가 필요해요?",
+]
+
+with tab_chat:
+    prof: Profile = ss.profile
+    if prof.is_filled():
+        st.caption(f"내 정보 반영 중: {prof.summary()}")
+    else:
+        st.caption("‘맞춤 혜택’ 탭에서 내 정보를 입력하면 더 정확하게 답해드려요.")
+    if ss.uploads:
+        st.caption(f"업로드한 공고 {len(ss.uploads)}건도 함께 참고해요.")
+
+    pending = ss.pop("pending_q", None)
+    if not ss.messages and not pending:
+        st.markdown("##### 이런 걸 물어보세요")
+        for i, s in enumerate(SUGGESTIONS):
+            if st.button(s, key=f"sug{i}"):
+                ss.pending_q = s
+                st.rerun()
+
+    for m in ss.messages:
+        with st.chat_message(m["role"]):
+            st.markdown(m["content"])
+            if m.get("sources"):
+                with st.expander("근거 자료 보기"):
+                    for i, src in enumerate(m["sources"], 1):
+                        label = f"**[{i}] {src['name']}**" + (f" · {src['label']}" if src["label"] else "")
+                        st.markdown(label)
+                        st.caption(src["excerpt"])
+
+    question = pending or st.chat_input("궁금한 점을 물어보세요 (예: 청년활력수당 조건이 뭐예요?)")
+    if question:
+        with st.chat_message("user"):
+            st.markdown(question)
+        with st.chat_message("assistant"):
+            with st.spinner("공고에서 근거를 찾는 중이에요…"):
+                chunks = index.search(question, k=4)
+                if ss.uploads:
+                    extra = []
+                    for doc in ss.uploads.values():
+                        extra += split_text_chunks(
+                            doc["text"],
+                            policy_id=doc["policy"].id,
+                            name=doc["policy"].name,
+                            source_label=doc["policy"].source_label,
+                        )
+                    chunks = (tfidf_rank(question, extra, k=3) + chunks)[:6]
+                result = answer_question(question, chunks, prof, ss.messages)
+            st.markdown(result.text)
+            if not result.used_llm:
+                if settings.llm_enabled and result.error:
+                    st.caption("AI 응답에 문제가 있어 공고 본문을 그대로 보여드렸어요. 잠시 후 다시 시도해 주세요.")
+                elif not settings.llm_enabled:
+                    st.caption("AI 키가 설정되지 않아 공고 본문 검색 결과로 답해드렸어요.")
+        sources = [
+            {
+                "name": c.name,
+                "label": c.source_label,
+                "excerpt": (c.text.split("\n", 1)[-1] if c.text.startswith("[") else c.text)[:240],
+            }
+            for c in result.sources
+        ]
+        ss.messages.append({"role": "user", "content": question})
+        ss.messages.append({"role": "assistant", "content": result.text, "sources": sources})
+        st.rerun()
+
+    if ss.messages and st.button("대화 지우기", key="clear_chat"):
+        ss.messages = []
+        st.rerun()
+
+# --- 탭 3: 공고문 분석 ----------------------------------------------------
+with tab_upload:
+    st.markdown("##### 공고문을 올리면 나에게 맞는지 바로 알려드려요")
+    st.caption(
+        "PDF·TXT·PNG·JPG 파일을 올리거나 내용을 붙여 넣으세요. "
+        "주민등록번호·휴대전화번호는 자동으로 가려서 처리해요. 파일은 저장하지 않아요."
+    )
+    up = st.file_uploader(
+        f"공고문 파일 (최대 {settings.max_upload_mb}MB)",
+        type=["pdf", "txt", "png", "jpg", "jpeg"],
+        key="uploader",
+    )
+    pasted = st.text_area("또는 공고문 내용 붙여넣기", height=130, placeholder="공고문 본문을 여기에 붙여 넣으세요")
+
+    if st.button("공고문 분석하기", type="primary", key="analyze"):
+        if not up and not pasted.strip():
+            st.warning("파일을 올리거나 내용을 붙여 넣어 주세요.")
+        else:
+            with st.spinner("공고문을 읽고 있어요…"):
+                try:
+                    if up:
+                        text, fname = extract_text(up.name, up.getvalue(), settings), up.name
+                    else:
+                        text, fname = pasted, "붙여넣은 공고문"
+                    analysis = analyze_notice(text, fname, settings)
+                    ss.uploads[analysis.policy.id] = {
+                        "policy": analysis.policy,
+                        "text": analysis.text,
+                        "used_llm": analysis.used_llm,
+                    }
+                    ss.last_upload = analysis.policy.id
+                except UploadError as exc:
+                    st.error(str(exc))
+
+    current = ss.uploads.get(ss.last_upload) if ss.last_upload else None
+    if current:
+        policy: Policy = current["policy"]
+        verdict = evaluate(policy, ss.profile) if ss.profile.is_filled() else None
+        st.markdown("##### 분석 결과")
+        render_policy(policy, verdict, key="upload")
+        if verdict is None:
+            st.info("‘맞춤 혜택’ 탭에서 내 정보를 입력하면 이 공고가 나에게 맞는지 판정해 드려요.")
+        if not current["used_llm"]:
+            st.caption(
+                "AI 키가 없거나 AI 읽기에 실패해 규칙 기반으로 읽었어요. 연령·소득·기간은 원문과 꼭 대조하세요."
+            )
+        else:
+            st.caption("AI가 읽은 내용은 틀릴 수 있어요. 금액·기간·조건은 원문과 대조하세요.")
+        with st.expander("읽어 들인 원문 확인"):
+            st.text(current["text"][:4000] + ("…" if len(current["text"]) > 4000 else ""))
+        st.success("이 공고는 ‘AI 상담’ 탭에서 질문할 때도 함께 참고돼요.")
+
+    if ss.uploads:
+        with st.expander(f"올린 공고 {len(ss.uploads)}건 관리"):
+            for uid, doc in list(ss.uploads.items()):
+                cols = st.columns([5, 1])
+                cols[0].write(doc["policy"].name)
+                if cols[1].button("삭제", key=f"del-{uid}"):
+                    ss.uploads.pop(uid, None)
+                    if ss.last_upload == uid:
+                        ss.last_upload = None
+                    st.rerun()
+
+# --- 탭 4: 안내 -----------------------------------------------------------
+with tab_info:
+    st.markdown("##### 서비스 상태")
+    if meta.mode == "sample":
+        st.info("현재 **샘플 데이터 5건**으로 동작 중이에요. 공공데이터 API 키를 설정하고 수집을 실행하면 자동으로 전환돼요.")
+    else:
+        st.success(f"공공데이터 수집본 **{meta.total}건** · 마지막 갱신 {meta.updated_at or '알 수 없음'}")
+    st.markdown(
+        f"- AI 답변: {'✅ Gemini 연결됨' if settings.llm_enabled else '⚪ 키 없음 (공고 본문 검색으로 대체)'}\n"
+        f"- 검색 방식: {index.backend_label}\n"
+        f"- 청년정책 API 키: {'✅ 설정됨' if settings.youth_api_key else '⚪ 미설정'}\n"
+        f"- 복지서비스 API 키: {'✅ 설정됨' if settings.data_go_kr_api_key else '⚪ 미설정'}"
+    )
+    st.markdown("##### 이렇게 판정해요")
+    st.markdown(
+        "- **해당 가능 / 확인 필요 / 해당 어려움**은 공고의 연령·거주지·상태·소득 조건을 규칙으로 비교해 정해요. AI의 추측이 아니에요.\n"
+        "- 조건을 알 수 없는 항목은 ‘확인 필요’로 표시하고, 항상 근거를 함께 보여드려요.\n"
+        "- AI 상담은 공고에 적힌 내용만 근거로 답하고, 없으면 ‘확인되지 않음’이라고 말해요."
+    )
+    st.markdown("##### 개인정보")
+    st.markdown(
+        "- 입력한 정보와 업로드한 파일은 서버에 저장하지 않고, 브라우저 세션이 끝나면 사라져요.\n"
+        "- 업로드한 문서의 주민등록번호·휴대전화번호는 AI 처리 전에 자동으로 가려요.\n"
+        "- 이미지 공고문은 글자 인식을 위해 Gemini에 전송돼요."
+    )
+
+ui.footer()

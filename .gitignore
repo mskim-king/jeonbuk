@@ -1,0 +1,14 @@
+# 비밀 값 — 절대 커밋하지 마세요
+.env
+.streamlit/secrets.toml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# 로컬 산출물
+*.tmp
+.DS_Store

@@ -1,0 +1,67 @@
+"""Streamlit AppTest 로 화면 흐름을 키 없이 검증."""
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from src.models import Profile
+
+APP = str(Path(__file__).resolve().parent.parent / "app.py")
+
+
+def run_app() -> AppTest:
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.run()
+    return at
+
+
+def test_app_starts_without_keys():
+    at = run_app()
+    assert not at.exception, at.exception
+    assert len(at.tabs) == 4
+    joined = " ".join(m.value for m in at.markdown)
+    assert "전북혜택톡" in joined
+    assert "샘플 데이터로 동작 중" in joined
+
+
+def test_form_requires_core_fields():
+    at = run_app()
+    at.button[0].click().run()  # 폼 제출(아무것도 입력 안 함)
+    assert not at.exception
+    assert any("꼭 선택" in w.value for w in at.warning)
+
+
+def test_results_render_with_profile():
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["profile"] = Profile(
+        age=28, region="군산시", status="재직 중(근로자)", income_band="중위소득 100% 이하"
+    )
+    at.run()
+    assert not at.exception, at.exception
+    joined = " ".join(m.value for m in at.markdown)
+    assert "해당 가능" in joined
+    assert "2026 전북청년 함께 두배적금" in joined
+    assert len(at.expander) >= 5
+
+
+def test_chat_question_answers_without_key():
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["messages"] = []
+    at.run()
+    at.chat_input[0].set_value("영농정착지원금이 뭐예요?").run()
+    assert not at.exception, at.exception
+    roles = [m["role"] for m in at.session_state["messages"]]
+    assert roles == ["user", "assistant"]
+    assert "청년창업농" in at.session_state["messages"][1]["content"]
+
+
+def test_upload_paste_flow():
+    at = run_app()
+    at.text_area[0].set_value(
+        "「2026년 청년 지원사업」 모집공고\n지원대상: 전북 거주 청년(18~39세, 중위소득 150% 이하)\n지원내용: 월 30만원"
+    )
+    at.button(key="analyze").click().run()
+    assert not at.exception, at.exception
+    assert at.session_state["last_upload"]
+    joined = " ".join(m.value for m in at.markdown)
+    assert "2026년 청년 지원사업" in joined

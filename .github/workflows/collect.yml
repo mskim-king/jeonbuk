@@ -1,0 +1,49 @@
+name: Collect public data
+
+# 매일 06:00 KST(21:00 UTC)에 공공데이터를 수집해 data/policies.json 을 갱신합니다.
+# 변경이 있으면 main 에 커밋 → Streamlit Cloud / Render 가 자동으로 재배포합니다.
+on:
+  schedule:
+    - cron: "0 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install requests python-dotenv
+      - name: Collect
+        id: collect
+        continue-on-error: true
+        env:
+          YOUTH_POLICY_API_KEY: ${{ secrets.YOUTH_POLICY_API_KEY }}
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+        run: python scripts/collect.py
+      - name: Commit changes
+        run: |
+          if [ -n "$(git status --porcelain data/policies.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/policies.json
+            git commit -m "chore(data): 공공데이터 정책 갱신 [skip ci]"
+            git push
+          else
+            echo "변경 사항 없음"
+          fi
+      - name: Fail if collection failed
+        if: steps.collect.outcome == 'failure'
+        run: |
+          echo "수집 중 오류가 있었어요. 위 Collect 단계 로그를 확인하세요."
+          exit 1

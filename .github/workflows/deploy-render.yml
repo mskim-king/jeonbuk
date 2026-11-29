@@ -1,0 +1,26 @@
+name: Deploy to Render (optional)
+
+# CI 가 통과한 main 의 push 에서만 Render 배포 훅을 호출합니다.
+# 저장소 Secrets 에 RENDER_DEPLOY_HOOK_URL 을 등록한 경우에만 동작하고, 없으면 건너뜁니다.
+# Streamlit Community Cloud 를 쓴다면 이 워크플로는 필요 없습니다(삭제해도 무방).
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL 미설정 — 건너뜁니다."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Render 배포 요청 완료"
