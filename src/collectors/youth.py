@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import re
+import time
 from urllib.parse import parse_qsl
 
 import requests
@@ -116,6 +117,23 @@ def parse_records(records: list[dict], settings: Settings) -> list[Policy]:
     return policies
 
 
+def _get_json(sess: requests.Session, url: str, params: dict, tries: int = 3):
+    """5xx·네트워크 오류는 짧게 재시도한다. 4xx(키 오류 등)는 즉시 실패."""
+    last: Exception | None = None
+    for i in range(tries):
+        try:
+            resp = sess.get(url, params=params, timeout=20)
+            if getattr(resp, "status_code", 200) < 500:
+                resp.raise_for_status()
+                return resp.json()
+            last = requests.HTTPError(f"{resp.status_code} Server Error", response=resp)
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            last = exc
+        time.sleep(1.5 * (i + 1))
+    assert last is not None
+    raise last
+
+
 def fetch(settings: Settings, session: requests.Session | None = None) -> list[Policy]:
     if not settings.youth_api_key:
         raise RuntimeError("YOUTH_POLICY_API_KEY 가 설정되지 않았어요.")
@@ -130,9 +148,15 @@ def fetch(settings: Settings, session: requests.Session | None = None) -> list[P
             settings.youth_size_param: page_size,
             **extra,
         }
-        resp = sess.get(settings.youth_api_url, params=params, timeout=30)
-        resp.raise_for_status()
-        records = find_records(resp.json())
+        try:
+            data = _get_json(sess, settings.youth_api_url, params)
+        except requests.RequestException as exc:
+            if collected:
+                # 일부 페이지만 실패해도 이미 받은 데이터는 살린다 (서버 일시 오류 대비)
+                print(f"  ! youth {page}페이지 실패({type(exc).__name__}) → 앞선 {len(collected)}건만 저장")
+                break
+            raise
+        records = find_records(data)
         if not records:
             break
         for p in parse_records(records, settings):

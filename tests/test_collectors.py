@@ -163,3 +163,28 @@ def test_collect_failure_keeps_previous_data_and_redacts_key(tmp_path, monkeypat
     err = capsys.readouterr().err
     assert "SECRET123" not in err and "***" in err
     assert live.read_text(encoding="utf-8") == before  # 이전 수집분 보존
+
+
+def test_youth_fetch_keeps_partial_when_later_page_fails(monkeypatch):
+    """뒤쪽 페이지가 서버 500이어도 앞서 받은 데이터는 저장한다."""
+    import requests as rq
+
+    monkeypatch.setenv("YOUTH_POLICY_API_KEY", "SECRET")
+    monkeypatch.setattr(youth.time, "sleep", lambda *_: None)
+    s = get_settings()
+    base = YOUTH_PAYLOAD["result"]["youthPolicyList"][0]
+    full_page = [{**base, "plcyNo": f"X{i}"} for i in range(100)]  # page_size(100) 꽉 찬 1페이지
+    first = {"result": {"youthPolicyList": full_page}}
+
+    class Sess:
+        def __init__(self):
+            self.n = 0
+
+        def get(self, url, params=None, timeout=None):
+            self.n += 1
+            if params["pageNum"] == 1:
+                return FakeResp(js=first)
+            raise rq.ConnectionError("boom")
+
+    items = youth.fetch(s, session=Sess())
+    assert len(items) == 100
