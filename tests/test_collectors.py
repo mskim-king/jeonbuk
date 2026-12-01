@@ -244,10 +244,35 @@ def test_youth_center_fetch_pages_and_params(monkeypatch):
             return Resp()
 
     got = youth_center.fetch(get_settings(), session=Sess())
-    assert len(got) == 2 and len(calls) == 1  # 100건 미만이면 한 페이지로 끝
+    assert len(got) == 2 and len(calls) == 2  # 탐색 1회 + 수집 1페이지(100건 미만이면 종료)
     url, params = calls[0]
     assert url.endswith("/go/ythip/getSpace")
     assert params["apiKeyNm"] == "SECRET" and params["rtnType"] == "json" and params["pageSize"] == 100
+
+
+def test_youth_center_fetch_finds_pagetype_that_returns_data(monkeypatch):
+    monkeypatch.setenv("YOUTH_POLICY_API_KEY", "SECRET")
+    empty = {"result": {"youthPolicyList": [{"cntrNm": None, "cntrSn": None}]}}
+
+    class Resp:
+        status_code = 200
+
+        def __init__(self, body):
+            self.body = body
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return self.body
+
+    class Sess:
+        def get(self, url, params=None, timeout=None):
+            return Resp(CENTER_PAYLOAD if params.get("pageType") == "2" else empty)
+
+    got = youth_center.fetch(get_settings(), session=Sess())
+    assert {c["name"] for c in got} == {"전주시 청년센터", "남원 청년공간"}
+    assert "pageType" in youth_center.last_diag
 
 
 def test_collect_centers_writes_keeps_old_on_failure_and_never_fails_run(tmp_path, monkeypatch, capsys):

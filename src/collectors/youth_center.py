@@ -78,79 +78,76 @@ def parse_records(records: list[dict], settings: Settings, trusted: bool = False
     return list(out.values())
 
 
+# 실제 데이터가 오는 추가 파라미터 조합을 찾는다(문서상 pageType 값에 따라 응답 내용이 달라질 수 있음).
+VARIANTS: list[dict] = [{}, {"pageType": "1"}, {"pageType": "2"}, {"pageType": "3"}, {"plcType": "1"}]
+
+
+def _named(records: list) -> int:
+    return sum(1 for r in records if isinstance(r, dict) and clean(pick(r, KEYS["name"], "")))
+
+
 def fetch(settings: Settings, session: requests.Session | None = None) -> list[dict]:
     if not settings.youth_api_key:
         raise RuntimeError("YOUTH_POLICY_API_KEY 가 설정되지 않았어요.")
     global last_diag
     last_diag = ""
     sess = session or requests.Session()
-    collected: dict[str, dict] = {}
-    seen = 0
-    sidos: dict[str, int] = {}
-    addrs: list[str] = []
-    for page in range(1, MAX_PAGES + 1):
+
+    def request(page: int, extra: dict) -> list:
         params = {
             settings.youth_api_key_param: settings.youth_api_key,
             settings.youth_page_param: page,
             settings.youth_size_param: PAGE_SIZE,
             "rtnType": "json",
+            **extra,
         }
+        return find_records(_get_json(sess, settings.youth_center_api_url, params))
+
+    # 1) 이름이 채워진 레코드를 주는 파라미터 조합 찾기
+    extra: dict | None = None
+    probes = []
+    for v in VARIANTS:
         try:
-            data = _get_json(sess, settings.youth_center_api_url, params)
-        except requests.RequestException:
-            if collected:
-                break  # 앞선 페이지는 살린다
-            raise
-        records = find_records(data)
-        if page == 1:
-            top = list(data.keys())[:8] if isinstance(data, dict) else type(data).__name__
-            msg = ""
-            if isinstance(data, dict):
-                for k in ("resultMessage", "message", "msg", "errMsg", "resultCode", "code"):
-                    if k in data:
-                        msg += f" {k}={str(data[k])[:80]}"
-            sample = sorted(records[0].keys())[:12] if records and isinstance(records[0], dict) else []
-            raw = ""
-            if isinstance(data, dict):
-                res = data.get("result")
-                raw = f" / result타입={type(res).__name__}"
-                if isinstance(res, dict):
-                    raw += f" result키={list(res.keys())[:8]}"
-                raw += f" / 원본첫레코드={str(records[0])[:300] if records else ''}"
-            last_diag = f"{raw} 응답 최상위 키={top}{msg} / 레코드 {len(records)}건 / 첫 레코드 키={sample}"
-        if not records:
+            recs = request(1, v)
+        except requests.RequestException as exc:
+            probes.append(f"{v}: 오류 {type(exc).__name__}")
+            continue
+        n = _named(recs)
+        probes.append(f"{v}: {len(recs)}건 중 이름있음 {n}")
+        if n:
+            extra = v
             break
-        seen += len(records)
-        for r in records:
-            if isinstance(r, dict):
-                k = f"{pick(r, KEYS['sido_cd'], '')}:{clean(pick(r, KEYS['sido_nm'], ''))}"
-                sidos[k] = sidos.get(k, 0) + 1
-                if len(addrs) < 4 and any(x in clean(pick(r, KEYS["addr"], "")) for x in ("전주", "익산", "군산", "전북")):
-                    addrs.append(clean(pick(r, KEYS["addr"], ""))[:30])
-                elif len(addrs) < 2:
-                    addrs.append(clean(pick(r, KEYS["addr"], ""))[:30])
-        for item in parse_records(records, settings):
-            collected[item["id"]] = item
-        if len(records) < PAGE_SIZE:
-            break
-    if not collected and seen:
-        # 응답의 시도·주소 필드가 비어 있으면 서버 필터(ctpvCd)로 전북만 받아 본다.
-        for prefix in settings.youth_region_prefixes:
+    last_diag = " | ".join(probes)
+    if extra is None:
+        return []
+
+    # 2) 전국 목록을 모아 전북만 거른다(시도 필드가 비어 있으면 서버 필터 ctpvCd 로 재시도)
+    def collect(filter_extra: dict, trusted: bool) -> tuple[dict[str, dict], int]:
+        found: dict[str, dict] = {}
+        total = 0
+        for page in range(1, MAX_PAGES + 1):
             try:
-                data = _get_json(sess, settings.youth_center_api_url, {
-                    settings.youth_api_key_param: settings.youth_api_key,
-                    settings.youth_page_param: 1,
-                    settings.youth_size_param: PAGE_SIZE,
-                    "rtnType": "json",
-                    "ctpvCd": prefix,
-                })
+                recs = request(page, {**extra, **filter_extra})
             except requests.RequestException:
-                continue
-            recs = find_records(data)
-            last_diag += f" / ctpvCd={prefix}: {len(recs)}건 예시={[clean(pick(r, KEYS['name'], '')) for r in recs[:3]]}"
-            if recs and len(recs) < seen:  # 필터가 무시되면(전국과 같은 수) 쓰지 않는다
-                for item in parse_records(recs, settings, trusted=True):
-                    collected[item["id"]] = item
+                if found or total:
+                    break  # 앞선 페이지는 살린다
+                raise
+            if not recs:
                 break
-    last_diag += f" / 주소예시={addrs[:4]} / 전국 {seen}건 중 전북 {len(collected)}건 / 시도 분포={sidos}"
+            total += len(recs)
+            for item in parse_records(recs, settings, trusted=trusted):
+                found[item["id"]] = item
+            if len(recs) < PAGE_SIZE:
+                break
+        return found, total
+
+    collected, total = collect({}, False)
+    if not collected and total:
+        for prefix in settings.youth_region_prefixes:
+            found, n = collect({"ctpvCd": prefix}, True)
+            last_diag += f" | ctpvCd={prefix}: {n}건"
+            if found and n < total:  # 필터가 무시되면(전국과 같은 수) 쓰지 않는다
+                collected = found
+                break
+    last_diag += f" | 전국 {total}건 중 전북 {len(collected)}건, 파라미터={extra}"
     return sorted(collected.values(), key=lambda c: (c["region"], c["name"]))
