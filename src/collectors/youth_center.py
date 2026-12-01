@@ -33,9 +33,9 @@ MAX_PAGES = 10
 last_diag: str = ""
 
 
-def _region_of(sgg_name: str, address: str) -> str:
+def _region_of(sgg_name: str, address: str, name: str = "") -> str:
     """시·군 이름. '전주시 완산구' 처럼 구가 붙으면 앞의 시로 합친다."""
-    for text in (sgg_name, address):
+    for text in (sgg_name, address, name):
         for r in REGIONS:
             if r in text:
                 return r
@@ -54,10 +54,11 @@ def _is_jeonbuk(rec: dict, settings: Settings) -> bool:
     )
 
 
-def parse_records(records: list[dict], settings: Settings) -> list[dict]:
+def parse_records(records: list[dict], settings: Settings, trusted: bool = False) -> list[dict]:
+    """trusted=True 는 서버가 이미 전북으로 걸러준 응답(시도 필드가 비어 있을 때)."""
     out: dict[str, dict] = {}
     for rec in records:
-        if not _is_jeonbuk(rec, settings):
+        if not trusted and not _is_jeonbuk(rec, settings):
             continue
         name = clean(pick(rec, KEYS["name"], ""))
         if not name:
@@ -69,7 +70,7 @@ def parse_records(records: list[dict], settings: Settings) -> list[dict]:
         out[f"center-{raw_id}"] = {
             "id": f"center-{raw_id}",
             "name": name,
-            "region": _region_of(clean(pick(rec, KEYS["sgg_nm"], "")), addr),
+            "region": _region_of(clean(pick(rec, KEYS["sgg_nm"], "")), addr, name),
             "phone": clean(pick(rec, KEYS["phone"], "")),
             "address": " ".join(x for x in (addr, daddr) if x),
             "url": url if url.startswith(("http://", "https://")) else "",
@@ -125,5 +126,24 @@ def fetch(settings: Settings, session: requests.Session | None = None) -> list[d
             collected[item["id"]] = item
         if len(records) < PAGE_SIZE:
             break
+    if not collected and seen:
+        # 응답의 시도·주소 필드가 비어 있으면 서버 필터(ctpvCd)로 전북만 받아 본다.
+        for prefix in settings.youth_region_prefixes:
+            try:
+                data = _get_json(sess, settings.youth_center_api_url, {
+                    settings.youth_api_key_param: settings.youth_api_key,
+                    settings.youth_page_param: 1,
+                    settings.youth_size_param: PAGE_SIZE,
+                    "rtnType": "json",
+                    "ctpvCd": prefix,
+                })
+            except requests.RequestException:
+                continue
+            recs = find_records(data)
+            last_diag += f" / ctpvCd={prefix}: {len(recs)}건 예시={[clean(pick(r, KEYS['name'], '')) for r in recs[:3]]}"
+            if recs and len(recs) < seen:  # 필터가 무시되면(전국과 같은 수) 쓰지 않는다
+                for item in parse_records(recs, settings, trusted=True):
+                    collected[item["id"]] = item
+                break
     last_diag += f" / 주소예시={addrs[:4]} / 전국 {seen}건 중 전북 {len(collected)}건 / 시도 분포={sidos}"
     return sorted(collected.values(), key=lambda c: (c["region"], c["name"]))
