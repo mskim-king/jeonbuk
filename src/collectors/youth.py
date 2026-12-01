@@ -13,6 +13,7 @@ from urllib.parse import parse_qsl
 import requests
 
 from ..config import Settings
+from ..regionfilter import is_other_region
 from ..models import ALL_JEONBUK, REGIONS, Policy
 from ..utils import clean, find_records, parse_period, pick, split_list, to_int
 
@@ -82,6 +83,8 @@ def parse_records(records: list[dict], settings: Settings) -> list[Policy]:
         income = int(m.group(1)) if m else None
 
         org = clean(pick(rec, KEYS["org"], ""))
+        if is_other_region(name, org):
+            continue  # 전국 공모라도 다른 시·도가 주관하는 사업은 뺀다
         haystack = f"{name} {org}"
         regions = [r for r in REGIONS if r in haystack] or [ALL_JEONBUK]
 

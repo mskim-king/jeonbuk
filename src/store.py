@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .config import DATA_DIR
 from .models import Policy
+from .regionfilter import is_other_region
 
 LIVE_FILE = "policies.json"
 SAMPLE_FILE = "policies.sample.json"
@@ -37,6 +38,7 @@ def load_policies(data_dir: Path | None = None) -> tuple[list[Policy], DataMeta]
             items = raw.get("policies", [])
             if items:
                 policies = [Policy.from_dict(p) for p in items]
+                policies = [p for p in policies if not is_other_region(p.name, p.org)]
                 meta = DataMeta(
                     mode="live",
                     updated_at=raw.get("updated_at", ""),

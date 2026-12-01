@@ -136,3 +136,17 @@ def test_move_in_tab_renders_and_filters():
     assert "전북에 오면" in joined or "전북으로 오거나" in joined or "다른 지역에 살고 있다면" in joined
     at.selectbox(key="mv_region").select("군산시").run()
     assert not at.exception, at.exception
+
+
+def test_move_in_simulation_and_compare_views():
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.run()
+    at.radio(key="mv_view").set_value("이사 시뮬레이션").run()
+    assert not at.exception, at.exception
+    at.multiselect(key="sim_regions").set_value(["군산시"]).run()
+    assert not at.exception, at.exception
+    joined = " ".join(m.value for m in at.markdown)
+    assert "해당 가능" in joined and "전용 사업" in joined
+    at.radio(key="mv_view").set_value("지역 비교").run()
+    assert not at.exception, at.exception
+    assert "jb-cmp" in " ".join(m.value for m in at.markdown)

@@ -150,6 +150,10 @@ button[data-baseweb="tab"] {font-weight: 700; font-size: 1rem;}
 .jb-cta .tx {flex: 1; min-width: 200px; color: #14213D; font-size: .95rem;}
 .jb-cta .tx b {display: block; color: #214295;}
 .jb-cta a {background: #214295; color: #fff !important; text-decoration: none; font-weight: 800; padding: 8px 16px; border-radius: 10px; white-space: nowrap;}
+.jb-cmp {width: 100%; border-collapse: collapse; font-size: .92rem; margin: 6px 0;}
+.jb-cmp th, .jb-cmp td {border-bottom: 1px solid #DDE5F3; padding: 8px 8px; text-align: left; vertical-align: top;}
+.jb-cmp thead th {color: #214295; font-size: 1rem;}
+.jb-cmp tbody th {width: 28%; color: #3A4A75; font-weight: 700;}
 .jb-row.sel {background: #FFF6DB; border-radius: 8px; margin: 0 -6px; padding: 3px 6px;}
 [class*="st-key-rank-"] button {min-height: 2.1rem; padding: .15rem .8rem; margin: -6px 0;}
 [class*="st-key-flt-"] button {min-height: 2.3rem; padding: .2rem .4rem;}

@@ -8,7 +8,9 @@ from __future__ import annotations
 import re
 from collections import Counter
 
+from .amounts import top_amount
 from .models import ALL_JEONBUK, REGIONS, Policy
+from .regionfilter import is_other_region
 
 CORE = "전입·정착 지원"
 THEMES: list[tuple[str, re.Pattern]] = [
@@ -20,12 +22,6 @@ THEMES: list[tuple[str, re.Pattern]] = [
 ]
 # 청년이 받는 정책으로 보기 어려운 것(노인·다문화·취약계층 등)은 뺀다.
 NOISE = re.compile(r"현장실습|공동캠퍼스|학교밖|소식지|퇴소아동|자립준비|고교|농지|영농|특구|효도|효행|노부모|어르신|노인|경로|다문화|이민|북한이탈|국적|장제비|명절|부랑|보훈|기초생활|장애인")
-# 다른 시·도가 주관하는 사업(전국 공모라도 '전북에서 살아보기'와는 거리가 멀다)
-OTHER_SIDO = re.compile(
-    r"서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충청|충북|충남|전라남도|전남|경상|경북|경남|제주|"
-    r"의성|의령|광양|예천|행복도시"
-)
-MINE = re.compile(r"전북|전라북도|" + "|".join(r.removesuffix("시").removesuffix("군") for r in REGIONS))
 YOUTH = re.compile(r"청년|신혼|대학|미혼|사회초년|예비")
 
 
@@ -37,8 +33,7 @@ def theme_of(policy: Policy) -> str | None:
     """청년 대상으로 볼 수 있고 주제가 있으면 주제명, 아니면 None."""
     if NOISE.search(policy.name):
         return None
-    who = policy.name + " " + policy.org
-    if OTHER_SIDO.search(who) and not MINE.search(who):
+    if is_other_region(policy.name, policy.org):
         return None
     text = _text(policy)
     youth = bool(YOUTH.search(text)) or (policy.age_min is not None and policy.age_min <= 39)
@@ -76,3 +71,38 @@ def core_ranking(items: list[Policy]) -> list[tuple[str, int]]:
             if r in REGIONS:
                 c[r] += 1
     return c.most_common()
+
+
+def compare_region(grouped: dict[str, list[Policy]], region: str, center_count: int = 0) -> dict:
+    """한 시·군의 정착 지원 요약(그 시·군 전용 사업만. 전북 전체 대상은 따로 센다)."""
+    own = {t: [p for p in items if region in p.regions] for t, items in grouped.items()}
+    core = own[CORE]
+    amounts = [(top_amount(p), p) for items in own.values() for p in items]
+    amounts = [(a, p) for a, p in amounts if a]
+    best = max(amounts, key=lambda x: x[0][0]) if amounts else None
+    return {
+        "region": region,
+        "counts": {t: len(v) for t, v in own.items()},
+        "total": sum(len(v) for v in own.values()),
+        "centers": center_count,
+        "samples": [p.name for p in core[:3]],
+        "best": best,
+    }
+
+
+def simulate(policies: list[Policy], profile, regions: list[str]) -> dict[str, list[tuple[Policy, object]]]:
+    """이사 갈 지역별로 해당 가능·확인 필요 사업을 고른다(정착 관련 사업만)."""
+    from .eligibility import ELIGIBLE, INELIGIBLE, MAYBE, evaluate
+
+    grouped = group(policies)
+    movers = [p for t in (CORE, "주거", "결혼·출산·육아") for p in grouped[t]]  # 이사와 직접 관련된 주제만
+    out: dict[str, list[tuple[Policy, object]]] = {}
+    for r in regions:
+        prof = type(profile)(
+            age=profile.age, region=r, status=profile.status, income_band=profile.income_band
+        )
+        rows = [(p, evaluate(p, prof)) for p in movers if in_region(p, r)]
+        rows = [(p, v) for p, v in rows if v.level != INELIGIBLE]
+        rows.sort(key=lambda pv: (pv[1].level != ELIGIBLE, ALL_JEONBUK in pv[0].regions, pv[0].name))
+        out[r] = rows
+    return out

@@ -3,12 +3,15 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from dataclasses import replace
+from html import escape
 from pathlib import Path
 
 import streamlit as st
 
 from src import centers as centerlib
 from src import movein
+from src.amounts import label as amount_label
+from src.amounts import top_amount
 from src import regionmap, ui
 from src.config import get_settings
 from src.eligibility import ELIGIBLE, INELIGIBLE, MAYBE, evaluate, rank
@@ -299,32 +302,116 @@ with tab_move:
     if ranking:
         st.caption("전입·정착 지원이 많은 시·군: " + " · ".join(f"{r} {n}건" for r, n in ranking[:5]))
 
-    themes = list(grouped)
-    ss.mv_theme = ss.mv_theme if ss.mv_theme in themes else movein.CORE
-    theme = st.radio(
-        "주제",
-        themes,
-        format_func=lambda t: f"{t} {len(grouped[t])}",
-        horizontal=True,
-        key="mv_theme",
-        on_change=lambda: ss.__setitem__("mv_n", 8),
-    )
-    region_pick = st.selectbox(
-        "보고 싶은 지역",
-        ["전체"] + list(REGIONS),
-        key="mv_region",
-        on_change=lambda: ss.__setitem__("mv_n", 8),
-        help="고른 시·군 사업과 전북 전체 대상 사업을 함께 보여드려요.",
-    )
-    items = [x for x in grouped[theme] if movein.in_region(x, None if region_pick == "전체" else region_pick)]
-    st.markdown(f"##### {theme} {len(items)}건" + ("" if region_pick == "전체" else f" · {region_pick}"))
-    if not items:
-        ui.empty_state("조건에 맞는 사업이 없어요", "다른 주제나 지역을 골라 보세요.")
-    for policy in items[: ss.mv_n]:
-        render_policy(policy, None, key="mv")
-    if len(items) > ss.mv_n and st.button(f"{min(8, len(items) - ss.mv_n)}건 더 보기", key="mv_more"):
-        ss.mv_n += 8
-        st.rerun()
+    view = st.radio("보기", ["주제별", "이사 시뮬레이션", "지역 비교"], horizontal=True, key="mv_view")
+
+    if view == "주제별":
+        themes = list(grouped)
+        ss.mv_theme = ss.mv_theme if ss.mv_theme in themes else movein.CORE
+        theme = st.radio(
+            "주제",
+            themes,
+            format_func=lambda t: f"{t} {len(grouped[t])}",
+            horizontal=True,
+            key="mv_theme",
+            on_change=lambda: ss.__setitem__("mv_n", 8),
+        )
+        region_pick = st.selectbox(
+            "보고 싶은 지역",
+            ["전체"] + list(REGIONS),
+            key="mv_region",
+            on_change=lambda: ss.__setitem__("mv_n", 8),
+            help="고른 시·군 사업과 전북 전체 대상 사업을 함께 보여드려요.",
+        )
+        items = [x for x in grouped[theme] if movein.in_region(x, None if region_pick == "전체" else region_pick)]
+        st.markdown(f"##### {theme} {len(items)}건" + ("" if region_pick == "전체" else f" · {region_pick}"))
+        if not items:
+            ui.empty_state("조건에 맞는 사업이 없어요", "다른 주제나 지역을 골라 보세요.")
+        for policy in items[: ss.mv_n]:
+            render_policy(policy, None, key="mv")
+        if len(items) > ss.mv_n and st.button(f"{min(8, len(items) - ss.mv_n)}건 더 보기", key="mv_more"):
+            ss.mv_n += 8
+            st.rerun()
+
+    elif view == "이사 시뮬레이션":
+        st.markdown("##### 전북으로 이사 온다면 받을 수 있는 지원을 골라드려요")
+        st.caption("입력한 정보는 저장하지 않아요. 가고 싶은 지역을 최대 3곳까지 고르면 비교해서 보여드려요.")
+        sc1, sc2 = st.columns(2)
+        sim_age = sc1.number_input("만 나이", min_value=15, max_value=90, value=ss.profile.age or 28, step=1, key="sim_age")
+        sim_status = sc2.selectbox(
+            "지금 상태", STATUSES,
+            index=STATUSES.index(ss.profile.status) if ss.profile.status in STATUSES else 0, key="sim_status",
+        )
+        sim_regions = st.multiselect(
+            "가고 싶은 시·군 (최대 3곳)", REGIONS,
+            default=[ss.map_sel] if ss.map_sel else [], max_selections=3, key="sim_regions",
+        )
+        if not sim_regions:
+            ui.empty_state("가고 싶은 지역을 골라 보세요", "한 곳만 골라도 괜찮아요. 여러 곳을 고르면 지역별로 비교해 드려요.")
+        else:
+            sim_profile = Profile(age=int(sim_age), status=sim_status)
+            with ui.loading("이사 지원을 찾는 중이에요…", 0.8):
+                sim = movein.simulate(policies, sim_profile, sim_regions)
+            for r in sim_regions:
+                rows = sim[r]
+                ok = [x for x in rows if x[1].level == ELIGIBLE]
+                maybe = [x for x in rows if x[1].level == MAYBE]
+                own = [x for x in rows if r in x[0].regions]
+                big = sorted(
+                    ((top_amount(p), p) for p, _ in ok),
+                    key=lambda x: -(x[0][0] if x[0] else 0),
+                )
+                big = [(t, p) for t, p in big if t][:3]
+                st.markdown(
+                    f"<h5 style='margin:14px 0 0;padding:0'>{r}</h5>"
+                    '<div class="jb-tiles">'
+                    f'<div class="jb-tile"><b>{len(ok)}<small>건</small></b><span>해당 가능</span></div>'
+                    f'<div class="jb-tile"><b>{len(maybe)}<small>건</small></b><span>확인 필요</span></div>'
+                    f'<div class="jb-tile"><b>{len(own)}<small>건</small></b><span>{r} 전용 사업</span></div>'
+                    "</div>",
+                    unsafe_allow_html=True,
+                )
+                if big:
+                    st.markdown(
+                        "**금액이 큰 지원**  \n"
+                        + "  \n".join(f"- {amount_label(t)} · {p.name}" for t, p in big)
+                    )
+                    st.caption("※ 금액은 공고 문구에서 읽은 값이에요. 조건·중복 여부에 따라 실제 받는 금액은 달라질 수 있어요.")
+                with st.expander(f"{r} 지원 사업 {len(rows)}건 보기"):
+                    for policy, verdict in rows[:10]:
+                        render_policy(policy, verdict, key=f"sim-{r}")
+                    if len(rows) > 10:
+                        st.caption(f"외 {len(rows) - 10}건은 ‘주제별’에서 지역을 골라 확인하세요.")
+
+    else:
+        st.markdown("##### 두 지역을 나란히 비교해 보세요")
+        st.caption("그 시·군 전용 사업만 비교해요. 전북 전체 대상 사업은 두 지역에 똑같이 적용돼요.")
+        cc1, cc2 = st.columns(2)
+        ra = cc1.selectbox("지역 A", REGIONS, index=2, key="cmp_a")
+        rb = cc2.selectbox("지역 B", REGIONS, index=3, key="cmp_b")
+        if ra == rb:
+            ui.empty_state("서로 다른 지역을 골라 주세요", "A와 B가 같으면 비교할 수 없어요.")
+        else:
+            ca = movein.compare_region(grouped, ra, len(centers_by_region.get(ra, [])))
+            cb = movein.compare_region(grouped, rb, len(centers_by_region.get(rb, [])))
+            rows_html = []
+            for label_, fa, fb in [
+                ("정착 관련 사업 합계", f"{ca['total']}건", f"{cb['total']}건"),
+                *[(t, f"{ca['counts'][t]}건", f"{cb['counts'][t]}건") for t in grouped],
+                ("청년센터", f"{ca['centers']}곳", f"{cb['centers']}곳"),
+                (
+                    "가장 큰 지원",
+                    f"{amount_label(ca['best'][0])} · {escape(ca['best'][1].name)}" if ca["best"] else "금액 공개 사업 없음",
+                    f"{amount_label(cb['best'][0])} · {escape(cb['best'][1].name)}" if cb["best"] else "금액 공개 사업 없음",
+                ),
+                ("대표 전입·정착 사업", escape(" / ".join(ca["samples"])) or "-", escape(" / ".join(cb["samples"])) or "-"),
+            ]:
+                rows_html.append(f"<tr><th>{escape(label_)}</th><td>{fa}</td><td>{fb}</td></tr>")
+            st.markdown(
+                '<table class="jb-cmp"><thead><tr><th></th>'
+                f"<th>{escape(ra)}</th><th>{escape(rb)}</th></tr></thead><tbody>{''.join(rows_html)}</tbody></table>",
+                unsafe_allow_html=True,
+            )
+
     st.info("지역을 정했다면 ‘맞춤 혜택’ 탭에서 지도의 청년센터와 내 조건에 맞는 사업을 확인해 보세요.")
 
 # --- 탭 3: AI 상담 --------------------------------------------------------
