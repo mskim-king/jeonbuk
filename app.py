@@ -129,6 +129,8 @@ with tab_find:
     p: Profile = ss.profile
     stats = regionmap.compute_stats(policies)
 
+    step = 3 if p.is_filled() else 2 if ss.map_sel else 1
+    st.markdown(ui.steps_html(step), unsafe_allow_html=True)
     st.markdown("##### 지도에서 우리 지역을 눌러 보세요")
     col_map, col_res = st.columns([11, 10], gap="medium")
     with col_map:
@@ -162,6 +164,8 @@ with tab_find:
                         on_click=pick_filter,
                         args=(value,),
                     )
+            if not ss.profile.is_filled():
+                st.markdown(ui.info_cta_html(sel), unsafe_allow_html=True)
         else:
             ui.empty_state("시·군을 눌러 보세요", "마우스를 올리면 혜택 건수와 순위가 보여요. 진한 색일수록 혜택이 많은 지역이에요.")
         st.markdown("<h5 style='margin:10px 0 2px;padding:0'>지역별 혜택 TOP 5 <small style='font-weight:400'>· 지역을 누르면 전체를 보여줘요</small></h5>", unsafe_allow_html=True)
@@ -197,6 +201,7 @@ with tab_find:
                 st.rerun()
         st.divider()
 
+    st.markdown('<div id="profile-form"></div>', unsafe_allow_html=True)
     with st.form("profile_form"):
         st.markdown("##### 내 정보를 알려주세요")
         c1, c2 = st.columns(2)

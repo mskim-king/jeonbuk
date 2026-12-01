@@ -139,6 +139,17 @@ button[data-baseweb="tab"] {font-weight: 700; font-size: 1rem;}
 .jb-row .tr {flex: 1; height: 12px; border-radius: 99px; background: #E4EAF7; overflow: hidden;}
 .jb-row .tr i {display: block; height: 12px; border-radius: 99px; background: linear-gradient(90deg, #4C73CF, #214295);}
 .jb-row .ct {width: 44px; text-align: right; font-size: .84rem; color: #3A4A75;}
+.jb-steps {display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #fff; border: 1px solid #DDE5F3; border-radius: 14px; margin: 4px 0 14px;}
+.jb-steps .n {width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 800; background: #E4EAF7; color: #3A4A75; flex: none;}
+.jb-steps .s {font-size: .92rem; color: #5B6B8F; white-space: nowrap;}
+.jb-steps .bar {flex: 1; height: 2px; background: #DDE5F3; min-width: 10px;}
+.jb-steps .cur .n {background: #214295; color: #fff;}
+.jb-steps .cur .s {color: #14213D; font-weight: 800;}
+.jb-steps .done .n {background: #40BB6A; color: #fff;}
+.jb-cta {display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0 4px; padding: 12px 16px; background: #EAF0FB; border: 1px solid #B9CBF0; border-radius: 14px;}
+.jb-cta .tx {flex: 1; min-width: 200px; color: #14213D; font-size: .95rem;}
+.jb-cta .tx b {display: block; color: #214295;}
+.jb-cta a {background: #214295; color: #fff !important; text-decoration: none; font-weight: 800; padding: 8px 16px; border-radius: 10px; white-space: nowrap;}
 .jb-row.sel {background: #FFF6DB; border-radius: 8px; margin: 0 -6px; padding: 3px 6px;}
 [class*="st-key-rank-"] button {min-height: 2.1rem; padding: .15rem .8rem; margin: -6px 0;}
 [class*="st-key-flt-"] button {min-height: 2.3rem; padding: .2rem .4rem;}
@@ -327,3 +338,23 @@ def centers_html(region: str, centers) -> str:
             "</div>"
         )
     return f"<h5 style='margin:6px 0 0;font-size:1.05rem;padding:0'>{escape(region)} 청년센터 {len(centers)}곳</h5>" + "".join(cards)
+
+
+def steps_html(step: int) -> str:
+    """상단 3단계 안내. step: 1=지역 고르기, 2=내 정보 입력, 3=맞춤 결과."""
+    names = ["지역 고르기", "내 정보 입력", "맞춤 결과"]
+    parts = []
+    for i, name in enumerate(names, 1):
+        cls = "done" if i < step else "cur" if i == step else ""
+        mark = "✓" if i < step else str(i)
+        parts.append(f'<span class="st {cls}"><span class="n">{mark}</span> <span class="s">{escape(name)}</span></span>')
+    return '<div class="jb-steps">' + '<span class="bar"></span>'.join(parts) + "</div>"
+
+
+def info_cta_html(region: str) -> str:
+    """지역을 고른 뒤 아래 '내 정보' 양식으로 안내하는 줄."""
+    return (
+        '<div class="jb-cta"><div class="tx"><b>나이·상황을 알려주면 나에게 맞는 혜택만 골라드려요</b>'
+        f"{escape(region)}은(는) 이미 선택돼 있어요. 1분이면 돼요.</div>"
+        '<a href="#profile-form">내 정보 입력하기 ↓</a></div>'
+    )
