@@ -212,10 +212,10 @@ def hero(is_sample: bool) -> None:
         '<div class="jb-hero-row">'
         f'<div class="jb-hero-ci">{ci_img(76)}</div>'
         "<div>"
-        '<div class="jb-logo">전북특별자치도 · 정착 &amp; 복지 비서</div>'
-        "<h1>전북혜택톡</h1>"
+        '<div class="jb-logo">전북특별자치도 · 청년 정착 &amp; 혜택 비서</div>'
+        "<h1>전북청년혜택톡</h1>"
         "</div></div>"
-        "<p>나이·사는 곳·상황만 알려주세요.<br>받을 수 있는 전북 혜택을 근거와 함께 찾아드려요.</p>"
+        "<p>나이·사는 곳·상황만 알려주세요.<br>받을 수 있는 전북 청년 혜택을 근거와 함께 찾아드려요.</p>"
         f"{chip}"
         '<span class="jb-chip">개인정보는 저장하지 않아요</span>'
         f'<div class="jb-slogan">{SLOGAN_1} · {SLOGAN_2}</div>'
@@ -271,7 +271,7 @@ def empty_state(title: str, body: str) -> None:
 
 def footer() -> None:
     st.markdown(
-        '<div class="jb-foot">전북혜택톡은 참고용 안내 서비스입니다. 최종 자격·일정·금액은 공고 원문과 담당 기관에서 꼭 확인하세요.<br>'
+        '<div class="jb-foot">전북청년혜택톡은 참고용 안내 서비스입니다. 최종 자격·일정·금액은 공고 원문과 담당 기관에서 꼭 확인하세요.<br>'
         "입력한 정보와 업로드한 파일은 서버에 저장하지 않아요.</div>",
         unsafe_allow_html=True,
     )

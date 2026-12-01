@@ -18,9 +18,9 @@ def run_app() -> AppTest:
 def test_app_starts_without_keys():
     at = run_app()
     assert not at.exception, at.exception
-    assert len(at.tabs) == 4
+    assert len(at.tabs) == 5
     joined = " ".join(m.value for m in at.markdown)
-    assert "전북혜택톡" in joined
+    assert "전북청년혜택톡" in joined
     assert "샘플 데이터로 동작 중" in joined
 
 
@@ -126,3 +126,13 @@ def test_category_chip_filters_policy_list():
     assert f"군산시 {cat}" in joined
     next(b for b in at.button if b.key == "flt-all").click().run()
     assert at.session_state["map_filter"] is None
+
+
+def test_move_in_tab_renders_and_filters():
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.run()
+    assert not at.exception, at.exception
+    joined = " ".join(m.value for m in at.markdown)
+    assert "전북에 오면" in joined or "전북으로 오거나" in joined or "다른 지역에 살고 있다면" in joined
+    at.selectbox(key="mv_region").select("군산시").run()
+    assert not at.exception, at.exception

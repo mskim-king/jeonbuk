@@ -1,4 +1,4 @@
-# 🌾 전북혜택톡
+# 🌾 전북청년혜택톡
 
 > 나이·사는 곳·상황만 입력하면 받을 수 있는 **전북 지원 혜택**을 근거와 함께 찾아주는 정착·복지 비서
 > (전북특별자치도 생성형 AI 활용 교육 실전 프로젝트)
@@ -68,7 +68,7 @@ python scripts/collect.py --dry-run    #    저장 없이 건수만 확인
 
 1. GitHub 에 저장소를 만들고 push
    ```bash
-   git init -b main && git add . && git commit -m "feat: 전북혜택톡 초기 버전"
+   git init -b main && git add . && git commit -m "feat: 전북청년혜택톡 초기 버전"
    git remote add origin https://github.com/mskim-king/jeonbuk.git
    git push -u origin main
    ```

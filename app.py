@@ -1,4 +1,4 @@
-"""전북혜택톡 — 맞춤형 전북 정착·복지 비서 (Streamlit)."""
+"""전북청년혜택톡 — 전북 청년 정착·혜택 비서 (Streamlit)."""
 from __future__ import annotations
 
 from contextlib import nullcontext
@@ -8,6 +8,7 @@ from pathlib import Path
 import streamlit as st
 
 from src import centers as centerlib
+from src import movein
 from src import regionmap, ui
 from src.config import get_settings
 from src.eligibility import ELIGIBLE, INELIGIBLE, MAYBE, evaluate, rank
@@ -16,11 +17,13 @@ from src.models import (
     CATEGORIES,
     INCOME_BANDS,
     REGION_CHOICES,
+    REGIONS,
     STATUSES,
     Policy,
     Profile,
 )
 from src.rag import PolicyIndex, split_text_chunks, tfidf_rank
+
 from src.store import data_signature, load_policies
 from src.upload import UploadError, analyze_notice, extract_text
 
@@ -28,7 +31,7 @@ from src.upload import UploadError, analyze_notice, extract_text
 _ICON = Path(__file__).resolve().parent / "assets" / "jeonbuk_ci.png"
 
 st.set_page_config(
-    page_title="전북혜택톡 — 전북 정착·복지 비서",
+    page_title="전북청년혜택톡 — 전북 청년 정착·혜택 비서",
     page_icon=_ICON if _ICON.exists() else "🌾",
     layout="centered",
     initial_sidebar_state="collapsed",
@@ -77,8 +80,8 @@ _, right = st.columns([5, 2])
 with right:
     st.toggle("큰 글씨", key="large", help="글자를 크게 보여드려요")
 
-tab_find, tab_chat, tab_upload, tab_info = st.tabs(
-    ["🔎 맞춤 혜택", "💬 AI 상담", "📄 공고문 분석", "ℹ️ 안내"]
+tab_find, tab_move, tab_chat, tab_upload, tab_info = st.tabs(
+    ["🔎 맞춤 혜택", "🚚 전북에서 살아보기", "💬 AI 상담", "📄 공고문 분석", "ℹ️ 안내"]
 )
 
 CHECK_ICON = {True: "✅", False: "❌", None: "❔"}
@@ -274,7 +277,57 @@ with tab_find:
         if meta.mode == "sample":
             st.caption("샘플 사업 5건 기준이에요. 공공데이터 API 키를 설정하면 전북 전체 정책으로 확장돼요.")
 
-# --- 탭 2: AI 상담 --------------------------------------------------------
+# --- 탭 2: 전북에서 살아보기 (이주·정착) -------------------------------------
+with tab_move:
+    ss.setdefault("mv_theme", movein.CORE)
+    ss.setdefault("mv_region", "전체")
+    ss.setdefault("mv_n", 8)
+    st.markdown("##### 다른 지역에 살고 있다면, 전북에 오면 이런 지원을 받을 수 있어요")
+    st.caption("수집한 공공데이터에서 청년이 전북으로 오거나 자리 잡을 때 받을 수 있는 사업을 주제별로 모았어요. 자격은 공고 원문에서 꼭 확인하세요.")
+    grouped = movein.group(policies)
+    total_mv = sum(len(v) for v in grouped.values())
+    core_items = grouped[movein.CORE]
+    ranking = movein.core_ranking(core_items)
+    st.markdown(
+        '<div class="jb-tiles">'
+        f'<div class="jb-tile"><b>{total_mv}<small>건</small></b><span>청년 정착·이주 관련 사업</span></div>'
+        f'<div class="jb-tile"><b>{len(core_items)}<small>건</small></b><span>전입·정착 직접 지원</span></div>'
+        f'<div class="jb-tile"><b>{len(ranking)}<small>곳</small></b><span>전입·정착 지원 시·군</span></div>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+    if ranking:
+        st.caption("전입·정착 지원이 많은 시·군: " + " · ".join(f"{r} {n}건" for r, n in ranking[:5]))
+
+    themes = list(grouped)
+    ss.mv_theme = ss.mv_theme if ss.mv_theme in themes else movein.CORE
+    theme = st.radio(
+        "주제",
+        themes,
+        format_func=lambda t: f"{t} {len(grouped[t])}",
+        horizontal=True,
+        key="mv_theme",
+        on_change=lambda: ss.__setitem__("mv_n", 8),
+    )
+    region_pick = st.selectbox(
+        "보고 싶은 지역",
+        ["전체"] + list(REGIONS),
+        key="mv_region",
+        on_change=lambda: ss.__setitem__("mv_n", 8),
+        help="고른 시·군 사업과 전북 전체 대상 사업을 함께 보여드려요.",
+    )
+    items = [x for x in grouped[theme] if movein.in_region(x, None if region_pick == "전체" else region_pick)]
+    st.markdown(f"##### {theme} {len(items)}건" + ("" if region_pick == "전체" else f" · {region_pick}"))
+    if not items:
+        ui.empty_state("조건에 맞는 사업이 없어요", "다른 주제나 지역을 골라 보세요.")
+    for policy in items[: ss.mv_n]:
+        render_policy(policy, None, key="mv")
+    if len(items) > ss.mv_n and st.button(f"{min(8, len(items) - ss.mv_n)}건 더 보기", key="mv_more"):
+        ss.mv_n += 8
+        st.rerun()
+    st.info("지역을 정했다면 ‘맞춤 혜택’ 탭에서 지도의 청년센터와 내 조건에 맞는 사업을 확인해 보세요.")
+
+# --- 탭 3: AI 상담 --------------------------------------------------------
 SUGGESTIONS = [
     "청년이 받을 수 있는 현금성 지원이 뭐가 있어요?",
     "전북으로 이사 오면 신청할 수 있는 사업이 있나요?",
