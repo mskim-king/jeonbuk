@@ -85,6 +85,7 @@ def fetch(settings: Settings, session: requests.Session | None = None) -> list[d
     sess = session or requests.Session()
     collected: dict[str, dict] = {}
     seen = 0
+    sidos: dict[str, int] = {}
     for page in range(1, MAX_PAGES + 1):
         params = {
             settings.youth_api_key_param: settings.youth_api_key,
@@ -111,9 +112,13 @@ def fetch(settings: Settings, session: requests.Session | None = None) -> list[d
         if not records:
             break
         seen += len(records)
+        for r in records:
+            if isinstance(r, dict):
+                k = f"{pick(r, KEYS['sido_cd'], '')}:{clean(pick(r, KEYS['sido_nm'], ''))}"
+                sidos[k] = sidos.get(k, 0) + 1
         for item in parse_records(records, settings):
             collected[item["id"]] = item
         if len(records) < PAGE_SIZE:
             break
-    last_diag += f" / 전국 {seen}건 중 전북 {len(collected)}건"
+    last_diag += f" / 전국 {seen}건 중 전북 {len(collected)}건 / 시도 분포={sidos}"
     return sorted(collected.values(), key=lambda c: (c["region"], c["name"]))
