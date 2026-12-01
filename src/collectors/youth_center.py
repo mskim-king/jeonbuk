@@ -110,7 +110,14 @@ def fetch(settings: Settings, session: requests.Session | None = None) -> list[d
                     if k in data:
                         msg += f" {k}={str(data[k])[:80]}"
             sample = sorted(records[0].keys())[:12] if records and isinstance(records[0], dict) else []
-            last_diag = f"응답 최상위 키={top}{msg} / 레코드 {len(records)}건 / 첫 레코드 키={sample}"
+            raw = ""
+            if isinstance(data, dict):
+                res = data.get("result")
+                raw = f" / result타입={type(res).__name__}"
+                if isinstance(res, dict):
+                    raw += f" result키={list(res.keys())[:8]}"
+                raw += f" / 원본첫레코드={str(records[0])[:300] if records else ''}"
+            last_diag = f"{raw} 응답 최상위 키={top}{msg} / 레코드 {len(records)}건 / 첫 레코드 키={sample}"
         if not records:
             break
         seen += len(records)
