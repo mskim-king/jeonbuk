@@ -70,3 +70,14 @@ def test_html_helpers_escape_and_show_ci():
     load = ui.loading_html("<b>찾는 중</b>")
     assert "도민과 함께 체감성장" in load and "세계와 함께 더 큰 성장" in load
     assert "&lt;b&gt;" in load and "data:image/png;base64," in load
+
+
+def test_fresh_click_only_returns_new_clicks(monkeypatch):
+    import streamlit as stl
+
+    monkeypatch.setattr(stl, "session_state", {})
+    v = {"name": "순창군", "t": 1}
+    assert rm._fresh_click(v, "k") == "순창군"
+    assert rm._fresh_click(v, "k") is None  # 같은 클릭이 다시 들어와도 무시(다른 경로로 바뀐 선택을 되돌리지 않음)
+    assert rm._fresh_click({"name": "순창군", "t": 2}, "k") == "순창군"  # 같은 지역을 다시 눌러도 새 클릭
+    assert rm._fresh_click(None, "k") is None and rm._fresh_click("정읍시", "k") == "정읍시"

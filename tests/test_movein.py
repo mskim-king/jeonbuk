@@ -44,7 +44,8 @@ def test_amount_parsing():
     from src import amounts
 
     assert amounts.parse_amounts("월 30만원 지급") == [(300_000, True)]
-    assert amounts.parse_amounts("최대 1,200만원") == [(12_000_000, False)]
+    assert amounts.parse_amounts("최대 1,200만원 지원") == [(12_000_000, False)]
+    assert amounts.parse_amounts("연소득 7천만원 이하 청년") == []  # 자격 기준은 금액이 아님
     assert amounts.parse_amounts("1천만원 지급") == [(10_000_000, False)]
     assert amounts.parse_amounts("보증금 5억원") == []  # 1억 이상은 지원금으로 보지 않는다
     assert amounts.parse_amounts("전세보증금 7,500만원 이내") == []  # 한도·보증금 문구는 제외

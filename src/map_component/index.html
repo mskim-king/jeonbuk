@@ -59,8 +59,8 @@
       path.addEventListener("mouseleave",hideTip);
       path.addEventListener("focus",function(){showTip(r,null);});
       path.addEventListener("blur",hideTip);
-      path.addEventListener("click",function(){send("streamlit:setComponentValue",{value:r.name,dataType:"json"});});
-      path.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();send("streamlit:setComponentValue",{value:r.name,dataType:"json"});}});
+      path.addEventListener("click",function(){send("streamlit:setComponentValue",{value:{name:r.name,t:Date.now()},dataType:"json"});});
+      path.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();send("streamlit:setComponentValue",{value:{name:r.name,t:Date.now()},dataType:"json"});}});
       svg.appendChild(path);
     });
     p.regions.forEach(function(r){

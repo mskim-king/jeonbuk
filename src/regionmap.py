@@ -194,16 +194,34 @@ def score_payload(scores: dict[str, dict], selected: str | None, lmin: str, lmax
     }
 
 
+def _fresh_click(value, key: str) -> str | None:
+    """컴포넌트는 마지막 클릭 값을 계속 돌려준다. 새로 눌린 클릭(토큰이 바뀐 것)만 이름을 돌려준다.
+
+    그렇지 않으면 TOP5 버튼 등 다른 경로로 지역을 바꿔도 옛 지도 클릭이 다시 적용돼 되돌아간다.
+    """
+    import streamlit as st
+
+    if isinstance(value, dict):
+        token = value.get("t")
+        if token is not None and st.session_state.get(f"{key}__tok") != token:
+            st.session_state[f"{key}__tok"] = token
+            return value.get("name")
+        return None
+    return value if isinstance(value, str) else None
+
+
 _component = components.declare_component("jeonbuk_heatmap", path=str(_COMPONENT_DIR))
 
 
 def render_map(stats: MapStats, selected: str | None, key: str = "jb_map") -> str | None:
     """지도를 그리고, 사용자가 누른 시·군 이름(없으면 None)을 돌려준다."""
     value = _component(payload=map_payload(stats, selected), default=None, key=key)
-    return value if value in stats.regions else None
+    name = _fresh_click(value, key)
+    return name if name in stats.regions else None
 
 
 def render_score_map(payload: dict, key: str) -> str | None:
     """점수형 지도를 그리고 누른 시·군 이름(없으면 None)을 돌려준다."""
     value = _component(payload=payload, default=None, key=key)
-    return value if value in set(REGIONS) else None
+    name = _fresh_click(value, key)
+    return name if name in set(REGIONS) else None
