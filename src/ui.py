@@ -1,12 +1,40 @@
 """화면 스타일·HTML 조각. 동적 문자열은 모두 html.escape 처리합니다."""
 from __future__ import annotations
 
+import base64
+import time
+from contextlib import contextmanager
+from functools import lru_cache
 from html import escape
+from pathlib import Path
 
 import streamlit as st
 
 from .eligibility import ELIGIBLE, INELIGIBLE, MAYBE, Verdict
 from .models import Policy, period_state
+
+CI_PATH = Path(__file__).resolve().parent.parent / "assets" / "jeonbuk_ci.png"
+SLOGAN_1 = "도민과 함께 체감성장"
+SLOGAN_2 = "세계와 함께 더 큰 성장"
+
+
+@lru_cache(maxsize=1)
+def ci_src() -> str:
+    """전북특별자치도 CI 를 data URI 로 (정적 파일 서빙 설정 없이 어디서나 표시)."""
+    try:
+        return "data:image/png;base64," + base64.b64encode(CI_PATH.read_bytes()).decode()
+    except OSError:
+        return ""
+
+
+def ci_img(size: int, extra_style: str = "") -> str:
+    src = ci_src()
+    if not src:
+        return ""
+    return (
+        f'<img src="{src}" alt="전북특별자치도 CI" width="{size}" height="{size}" '
+        f'style="width:{size}px;height:{size}px;display:block;flex:none;{extra_style}">'
+    )
 
 _CSS = """
 <style>
@@ -25,9 +53,9 @@ body, .stApp, p, li, label, h1, h2, h3, h4, h5, h6 {word-break: keep-all; overfl
 
 /* 히어로 */
 .jb-hero {
-  background: linear-gradient(135deg, #0F766E 0%, #2E9C7B 58%, #86C98A 100%);
+  background: linear-gradient(135deg, #214295 0%, #2F62B8 55%, #3BAA78 100%);
   color: #fff; border-radius: 22px; padding: 26px 28px 24px; margin-bottom: 14px;
-  box-shadow: 0 6px 20px rgba(15,118,110,.20);
+  box-shadow: 0 6px 20px rgba(33,66,149,.22);
 }
 .jb-hero .jb-logo {font-size: .86rem; font-weight: 700; letter-spacing: .02em; opacity: .92;}
 .jb-hero h1 {font-size: 2rem; line-height: 1.25; margin: 4px 0 8px; font-weight: 800; color: #fff; padding: 0;}
@@ -45,8 +73,8 @@ body, .stApp, p, li, label, h1, h2, h3, h4, h5, h6 {word-break: keep-all; overfl
 .jb-card h4 {margin: 8px 0 3px; font-size: 1.1rem; font-weight: 700; color: #14281F; padding: 0;}
 .jb-meta {color: #667085; font-size: .86rem;}
 .jb-benefit {
-  margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: #ECF8F3;
-  color: #0B5F58; font-weight: 600; font-size: .95rem; line-height: 1.5;
+  margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: #EAF0FB;
+  color: #1A3578; font-weight: 600; font-size: .95rem; line-height: 1.5;
 }
 .jb-summary {margin-top: 8px; color: #344054; font-size: .93rem; line-height: 1.6;}
 
@@ -90,6 +118,57 @@ button[data-baseweb="tab"] {font-weight: 700; font-size: 1rem;}
 .stChatMessage {border-radius: 14px;}
 .jb-foot {color: #8A94A0; font-size: .8rem; line-height: 1.6; margin-top: 28px; text-align: center;}
 
+/* 히어로 CI */
+.jb-hero-row {display: flex; align-items: center; gap: 16px;}
+.jb-hero-ci {background: #fff; border-radius: 50%; padding: 5px; flex: none; box-shadow: 0 2px 10px rgba(0,0,0,.18);}
+.jb-slogan {margin-top: 12px; font-size: .86rem; font-weight: 700; letter-spacing: .01em; opacity: .95;}
+
+/* 지역 조회 결과 */
+.jb-tiles {display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0;}
+.jb-tile {background: #EEF2FA; border-radius: 12px; padding: 10px 12px;}
+.jb-tile b {display: block; font-size: 1.5rem; line-height: 1.2; color: #214295;}
+.jb-tile b small {font-size: .8rem; font-weight: 700;}
+.jb-tile span {font-size: .76rem; color: #3A4A75;}
+.jb-chips {display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px;}
+.jb-chips span {background: #DCF5E8; color: #14532D; font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;}
+.jb-board {margin: 8px 0 4px;}
+.jb-board h5 {margin: 0 0 6px; font-size: .95rem; color: #14213D; padding: 0;}
+.jb-row {display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: .9rem; color: #14213D;}
+.jb-row .rk {width: 22px; font-weight: 900;}
+.jb-row .nm {width: 52px; font-weight: 700;}
+.jb-row .tr {flex: 1; height: 12px; border-radius: 99px; background: #E4EAF7; overflow: hidden;}
+.jb-row .tr i {display: block; height: 12px; border-radius: 99px; background: linear-gradient(90deg, #4C73CF, #214295);}
+.jb-row .ct {width: 44px; text-align: right; font-size: .84rem; color: #3A4A75;}
+.jb-row.sel {background: #FFF6DB; border-radius: 8px; margin: 0 -6px; padding: 3px 6px;}
+.jb-note {font-size: .78rem; color: #667085; line-height: 1.5; margin-top: 6px;}
+
+/* 로딩 (CI + 슬로건) */
+.jb-load {
+  border-radius: 20px; padding: 26px 18px; margin: 10px 0; text-align: center;
+  background: linear-gradient(160deg, #FFFFFF 0%, #EEF2FA 100%); border: 1px solid #D5DEF2;
+  box-shadow: 0 2px 12px rgba(33,66,149,.12);
+}
+.jb-load .ring {
+  position: relative; width: 150px; height: 150px; margin: 0 auto 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+.jb-load .ring::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: 6px solid #E4EAF7; border-top-color: #40BB6A; animation: jb-spin 1.4s linear infinite;
+}
+.jb-load .s1 {font-size: 1.25rem; font-weight: 900; color: #214295; line-height: 1.5; animation: jb-pulse 2.2s ease-in-out infinite;}
+.jb-load .s2 {font-size: 1.25rem; font-weight: 900; color: #1E7A44; line-height: 1.5; animation: jb-pulse 2.2s ease-in-out .5s infinite;}
+.jb-load .msg {margin-top: 10px; font-size: .92rem; color: #3A4A75;}
+.jb-load .bar {width: 220px; max-width: 70%; height: 8px; margin: 12px auto 0; border-radius: 99px; background: #E4EAF7; overflow: hidden;}
+.jb-load .bar i {display: block; height: 8px; border-radius: 99px; background: #40BB6A; animation: jb-bar 1.6s ease-in-out infinite;}
+@keyframes jb-spin {to {transform: rotate(360deg);}}
+@keyframes jb-pulse {0%,100% {opacity: .45;} 50% {opacity: 1;}}
+@keyframes jb-bar {0% {width: 6%;} 60% {width: 88%;} 100% {width: 100%;}}
+@media (prefers-reduced-motion: reduce) {
+  .jb-load .ring::before, .jb-load .s1, .jb-load .s2, .jb-load .bar i {animation: none;}
+  .jb-load .bar i {width: 60%;}
+}
+
 @media (max-width: 640px) {
   .jb-hero {padding: 20px 18px;}
   .jb-hero h1 {font-size: 1.55rem;}
@@ -117,11 +196,16 @@ def hero(is_sample: bool) -> None:
     chip = '<span class="jb-chip">샘플 데이터로 동작 중</span>' if is_sample else '<span class="jb-chip">공공데이터 연동</span>'
     st.markdown(
         '<div class="jb-hero">'
-        '<div class="jb-logo">🌾 전북특별자치도 · 정착 &amp; 복지 비서</div>'
+        '<div class="jb-hero-row">'
+        f'<div class="jb-hero-ci">{ci_img(76)}</div>'
+        "<div>"
+        '<div class="jb-logo">전북특별자치도 · 정착 &amp; 복지 비서</div>'
         "<h1>전북혜택톡</h1>"
+        "</div></div>"
         "<p>나이·사는 곳·상황만 알려주세요.<br>받을 수 있는 전북 혜택을 근거와 함께 찾아드려요.</p>"
         f"{chip}"
         '<span class="jb-chip">개인정보는 저장하지 않아요</span>'
+        f'<div class="jb-slogan">{SLOGAN_1} · {SLOGAN_2}</div>'
         "</div>",
         unsafe_allow_html=True,
     )
@@ -178,3 +262,63 @@ def footer() -> None:
         "입력한 정보와 업로드한 파일은 서버에 저장하지 않아요.</div>",
         unsafe_allow_html=True,
     )
+
+
+# --- 로딩 효과 (CI + 슬로건) ----------------------------------------------
+def loading_html(message: str) -> str:
+    return (
+        '<div class="jb-load" role="status" aria-live="polite">'
+        f'<div class="ring">{ci_img(110)}</div>'
+        f'<div class="s1">{escape(SLOGAN_1)}</div>'
+        f'<div class="s2">{escape(SLOGAN_2)}</div>'
+        '<div class="bar"><i></i></div>'
+        f'<div class="msg">{escape(message)}</div>'
+        "</div>"
+    )
+
+
+@contextmanager
+def loading(message: str, min_seconds: float = 1.0):
+    """처리하는 동안 CI·슬로건 로딩 화면을 보여준다. 너무 빨리 끝나도 최소 시간은 유지."""
+    slot = st.empty()
+    slot.markdown(loading_html(message), unsafe_allow_html=True)
+    start = time.monotonic()
+    try:
+        yield
+    finally:
+        wait = min_seconds - (time.monotonic() - start)
+        if wait > 0:
+            time.sleep(wait)
+        slot.empty()
+
+
+# --- 지역 히트맵 결과 -----------------------------------------------------
+def region_result_html(stat, stats) -> str:
+    """선택한 시·군의 조회 결과(건수·순위·전북 공통·분야)."""
+    cats = "".join(f"<span>{escape(k)} {v}건</span>" for k, v in list(stat.categories.items())[:4])
+    return (
+        f"<h5 style='margin:2px 0 0;font-size:1.15rem;padding:0'>{escape(stat.name)} 조회 결과</h5>"
+        '<div class="jb-tiles">'
+        f'<div class="jb-tile"><b>{stat.count}<small>건</small></b><span>{escape(stat.name)} 혜택</span></div>'
+        f'<div class="jb-tile"><b>{stat.rank}<small>위 / 14</small></b><span>도내 혜택 순위</span></div>'
+        f'<div class="jb-tile"><b>{stats.common}<small>건</small></b><span>전북 공통 혜택</span></div>'
+        "</div>"
+        f'<div class="jb-chips">{cats}</div>'
+    )
+
+
+def leaderboard_html(stats, selected: str | None, top: int = 5) -> str:
+    ranking = stats.ranking()
+    mx = max(stats.max_count, 1)
+    shown = ranking[:top]
+    if selected and all(s.name != selected for s in shown):
+        shown = shown + [stats.regions[selected]]
+    rows = []
+    for s in shown:
+        cls = " sel" if s.name == selected else ""
+        rows.append(
+            f'<div class="jb-row{cls}"><span class="rk">{s.rank}</span><span class="nm">{escape(s.name)}</span>'
+            f'<span class="tr"><i style="width:{round(s.count / mx * 100)}%"></i></span>'
+            f'<span class="ct">{s.count}건</span></div>'
+        )
+    return f'<div class="jb-board"><h5>지역별 혜택 TOP {top}</h5>{"".join(rows)}</div>'

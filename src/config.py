@@ -12,7 +12,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT / "data"
+DATA_DIR = Path(os.environ.get("JEONBUK_DATA_DIR") or ROOT / "data")  # 테스트에서 샘플 폴더로 바꿀 수 있게
 
 # .env 는 로컬 개발용입니다. 이미 설정된 실제 환경변수는 덮어쓰지 않습니다.
 load_dotenv(ROOT / ".env", override=False)

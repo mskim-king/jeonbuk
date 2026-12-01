@@ -1,9 +1,12 @@
 """전북혜택톡 — 맞춤형 전북 정착·복지 비서 (Streamlit)."""
 from __future__ import annotations
 
+from contextlib import nullcontext
+from dataclasses import replace
+
 import streamlit as st
 
-from src import ui
+from src import regionmap, ui
 from src.config import get_settings
 from src.eligibility import ELIGIBLE, INELIGIBLE, MAYBE, evaluate, rank
 from src.llm import answer_question
@@ -21,7 +24,7 @@ from src.upload import UploadError, analyze_notice, extract_text
 
 st.set_page_config(
     page_title="전북혜택톡 — 전북 정착·복지 비서",
-    page_icon="🌾",
+    page_icon=str(ui.CI_PATH) if ui.CI_PATH.exists() else "🌾",
     layout="centered",
     initial_sidebar_state="collapsed",
 )
@@ -33,6 +36,8 @@ ss.setdefault("messages", [])
 ss.setdefault("uploads", {})
 ss.setdefault("last_upload", None)
 ss.setdefault("large", False)
+ss.setdefault("map_sel", None)
+ss.setdefault("map_n", 5)
 
 ui.inject_css(large=bool(ss.large))
 
@@ -91,6 +96,44 @@ def render_policy(policy: Policy, verdict=None, key: str = "") -> None:
 # --- 탭 1: 맞춤 혜택 ------------------------------------------------------
 with tab_find:
     p: Profile = ss.profile
+    stats = regionmap.compute_stats(policies)
+
+    st.markdown("##### 지도에서 우리 지역을 눌러 보세요")
+    col_map, col_res = st.columns([11, 10], gap="medium")
+    with col_map:
+        clicked = regionmap.render_map(stats, ss.map_sel)
+    if clicked and clicked != ss.map_sel:
+        ss.map_sel = clicked
+        ss.map_n = 5
+        ss.map_pending = True
+        if p.region != clicked:
+            ss.profile = replace(p, region=clicked)
+        st.rerun()  # 선택 표시(노란 테두리)·결과를 새 선택 기준으로 다시 그린다
+    with col_res:
+        sel = ss.map_sel
+        if ss.pop("map_pending", False) and sel:
+            with ui.loading(f"{sel} 혜택을 찾는 중이에요…", 1.0):
+                pass
+        if sel:
+            st.markdown(ui.region_result_html(stats.regions[sel], stats), unsafe_allow_html=True)
+        else:
+            ui.empty_state("시·군을 눌러 보세요", "마우스를 올리면 혜택 건수와 순위가 보여요. 진한 색일수록 혜택이 많은 지역이에요.")
+        st.markdown(ui.leaderboard_html(stats, sel), unsafe_allow_html=True)
+    st.caption(
+        "※ 수집된 공공데이터 정책 건수 기준이에요(예산·혜택 크기와는 달라요). "
+        f"전북 전체 대상 {stats.common}건은 모든 지역에 해당해 지도 집계에서 뺐어요."
+    )
+
+    if ss.map_sel:
+        regional = stats.regions[ss.map_sel].policies
+        st.markdown(f"##### {ss.map_sel} 혜택 {len(regional)}건")
+        for policy in regional[: ss.map_n]:
+            render_policy(policy, None, key="map")
+        if len(regional) > ss.map_n and st.button(f"{min(5, len(regional) - ss.map_n)}건 더 보기", key="map_more"):
+            ss.map_n += 5
+            st.rerun()
+        st.divider()
+
     with st.form("profile_form"):
         st.markdown("##### 내 정보를 알려주세요")
         c1, c2 = st.columns(2)
@@ -137,7 +180,8 @@ with tab_find:
             "나이·사는 곳·상태 3가지면 충분해요. 입력한 정보는 저장되지 않아요.",
         )
     else:
-        ranked = rank(policies, p)
+        with ui.loading("내게 맞는 혜택을 찾는 중이에요…", 1.0) if submitted else nullcontext():
+            ranked = rank(policies, p)
         counts = {ELIGIBLE: 0, MAYBE: 0, INELIGIBLE: 0}
         for _, v in ranked:
             counts[v.level] += 1
@@ -201,7 +245,7 @@ with tab_chat:
         with st.chat_message("user"):
             st.markdown(question)
         with st.chat_message("assistant"):
-            with st.spinner("공고에서 근거를 찾는 중이에요…"):
+            with ui.loading("공고에서 근거를 찾는 중이에요…", 0.8):
                 chunks = index.search(question, k=4)
                 if ss.uploads:
                     extra = []
@@ -254,7 +298,7 @@ with tab_upload:
         if not up and not pasted.strip():
             st.warning("파일을 올리거나 내용을 붙여 넣어 주세요.")
         else:
-            with st.spinner("공고문을 읽고 있어요…"):
+            with ui.loading("공고문을 읽고 있어요…", 0.8):
                 try:
                     if up:
                         text, fname = extract_text(up.name, up.getvalue(), settings), up.name

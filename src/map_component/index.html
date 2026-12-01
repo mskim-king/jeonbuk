@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:transparent;font-family:'Pretendard',-apple-system,'Noto Sans KR','Malgun Gothic',sans-serif}
+  #wrap{position:relative;width:100%;max-width:460px;margin:0 auto}
+  svg{width:100%;height:auto;display:block}
+  path{cursor:pointer;stroke:#fff;stroke-width:1.6;stroke-linejoin:round;transition:filter .12s}
+  path:hover,path:focus{filter:brightness(1.08);outline:none}
+  path.sel{stroke:#F2A900;stroke-width:4}
+  text{pointer-events:none;font-weight:700;font-size:12px;paint-order:stroke;stroke-width:3px;stroke-linejoin:round}
+  text.rk{font-weight:900;font-size:11px}
+  #tip{position:absolute;pointer-events:none;display:none;background:#142A66;color:#fff;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.4;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3);transform:translate(-50%,-100%);z-index:3}
+  #tip b{display:block;font-size:15px}
+  #legend{display:flex;align-items:center;gap:8px;font-size:12px;color:#3A4A75;margin-top:6px}
+  #bar{flex:1;height:10px;border-radius:99px}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:3px solid #F2A900;box-sizing:border-box;vertical-align:-2px;margin-right:4px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <svg id="svg" viewBox="0 0 500 500" role="group" aria-label="전북특별자치도 시군별 혜택 건수 히트맵"></svg>
+  <div id="tip" role="status"></div>
+  <div id="legend"><span id="lmin"></span><div id="bar"></div><span id="lmax"></span><span><i class="sw"></i>선택</span></div>
+</div>
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg";
+  var svg=document.getElementById("svg"), tip=document.getElementById("tip"), wrap=document.getElementById("wrap");
+  function send(type,data){window.parent.postMessage(Object.assign({isStreamlitMessage:true,type:type},data||{}),"*");}
+  var lastH=0,lastP="",vb=[0,0,500,500];
+  function fit(){var h=Math.ceil(wrap.getBoundingClientRect().height)+8;if(h!==lastH){lastH=h;send("streamlit:setFrameHeight",{height:h});}}
+  function el(n,a){var e=document.createElementNS(NS,n);for(var k in a){e.setAttribute(k,a[k]);}return e;}
+
+  function showTip(r,evt){
+    tip.innerHTML="<b></b><span></span>";
+    tip.firstChild.textContent=r.name;
+    tip.lastChild.textContent="혜택 "+r.count+"건 · 도내 "+r.rank+"위";
+    var box=wrap.getBoundingClientRect();
+    var sb=svg.getBoundingClientRect();
+    var x=evt?evt.clientX-box.left:(sb.left-box.left)+((r.x-vb[0])/vb[2])*sb.width;
+    var y=evt?evt.clientY-box.top-14:(sb.top-box.top)+((r.y-vb[1])/vb[3])*sb.height-14;
+    var below=y<64; // 위쪽 지역은 말풍선이 프레임 밖으로 잘리지 않게 아래에 표시
+    tip.style.transform=below?"translate(-50%,0)":"translate(-50%,-100%)";
+    tip.style.left=Math.max(60,Math.min(box.width-60,x))+"px"; tip.style.top=(below?y+30:y)+"px"; tip.style.display="block";
+  }
+  function hideTip(){tip.style.display="none";}
+
+  function render(p){
+    vb=p.viewBox.split(" ").map(Number); svg.setAttribute("viewBox",p.viewBox);
+    while(svg.firstChild){svg.removeChild(svg.firstChild);}
+    var order=p.regions.slice().sort(function(a,b){return (a.name===p.selected)-(b.name===p.selected);});
+    order.forEach(function(r){
+      var path=el("path",{d:r.d,fill:r.fill,tabindex:"0",role:"button","aria-label":r.name+" 혜택 "+r.count+"건, 도내 "+r.rank+"위"});
+      if(r.name===p.selected){path.setAttribute("class","sel");}
+      path.addEventListener("mousemove",function(e){showTip(r,e);});
+      path.addEventListener("mouseenter",function(e){showTip(r,e);});
+      path.addEventListener("mouseleave",hideTip);
+      path.addEventListener("focus",function(){showTip(r,null);});
+      path.addEventListener("blur",hideTip);
+      path.addEventListener("click",function(){send("streamlit:setComponentValue",{value:r.name,dataType:"json"});});
+      path.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();send("streamlit:setComponentValue",{value:r.name,dataType:"json"});}});
+      svg.appendChild(path);
+    });
+    p.regions.forEach(function(r){
+      var t=el("text",{x:r.x,y:r.y,"text-anchor":"middle",fill:r.text,stroke:r.halo}); t.textContent=r.short; svg.appendChild(t);
+      if(r.rank<=3){var k=el("text",{x:r.x,y:r.y+13,"text-anchor":"middle",fill:r.text,stroke:r.halo,"class":"rk"}); k.textContent=r.rank+"위"; svg.appendChild(k);}
+    });
+    document.getElementById("lmin").textContent="혜택 적음 "+p.min+"건";
+    document.getElementById("lmax").textContent="많음 "+p.max+"건";
+    document.getElementById("bar").style.background="linear-gradient(90deg,"+p.ramp.join(",")+")";
+    fit();
+  }
+  window.addEventListener("message",function(e){
+    if(e.data&&e.data.type==="streamlit:render"){var s=JSON.stringify(e.data.args.payload);if(s!==lastP){lastP=s;render(e.data.args.payload);}}
+  });
+  window.addEventListener("resize",fit);
+  if(window.ResizeObserver){new ResizeObserver(fit).observe(wrap);}
+  send("streamlit:componentReady",{apiVersion:1});
+})();
+</script>
+</body>
+</html>

@@ -65,3 +65,13 @@ def test_upload_paste_flow():
     assert at.session_state["last_upload"]
     joined = " ".join(m.value for m in at.markdown)
     assert "2026년 청년 지원사업" in joined
+
+
+def test_region_map_panel_renders_selected_region():
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["map_sel"] = "군산시"
+    at.run()
+    assert not at.exception, at.exception
+    joined = " ".join(m.value for m in at.markdown)
+    assert "군산시 조회 결과" in joined and "지역별 혜택 TOP 5" in joined
+    assert "2026 전북청년 함께 두배적금" in joined  # 샘플 데이터의 군산시 사업이 목록에 나온다
