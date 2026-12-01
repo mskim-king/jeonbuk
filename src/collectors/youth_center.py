@@ -87,15 +87,15 @@ def _named(records: list) -> int:
 
 
 def fetch(settings: Settings, session: requests.Session | None = None) -> list[dict]:
-    if not settings.youth_api_key:
-        raise RuntimeError("YOUTH_POLICY_API_KEY 가 설정되지 않았어요.")
+    if not settings.youth_center_api_key:
+        raise RuntimeError("YOUTH_CENTER_API_KEY(또는 YOUTH_POLICY_API_KEY)가 설정되지 않았어요.")
     global last_diag
     last_diag = ""
     sess = session or requests.Session()
 
     def request(page: int, extra: dict) -> list:
         params = {
-            settings.youth_api_key_param: settings.youth_api_key,
+            settings.youth_api_key_param: settings.youth_center_api_key,
             settings.youth_page_param: page,
             settings.youth_size_param: PAGE_SIZE,
             "rtnType": "json",

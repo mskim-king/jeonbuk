@@ -327,3 +327,11 @@ def test_collect_centers_writes_keeps_old_on_failure_and_never_fails_run(tmp_pat
     assert "SECRET123" not in err and "***" in err and path.read_text(encoding="utf-8") == before
     monkeypatch.setattr(collect.youth_center, "fetch", lambda s: [])
     assert collect.run(only="center") == 0 and path.read_text(encoding="utf-8") == before  # 0건이면 덮어쓰지 않음
+
+
+def test_center_key_falls_back_to_policy_key(monkeypatch):
+    monkeypatch.setenv("YOUTH_POLICY_API_KEY", "POLICY")
+    monkeypatch.setenv("YOUTH_CENTER_API_KEY", "")
+    assert get_settings().youth_center_api_key == "POLICY"
+    monkeypatch.setenv("YOUTH_CENTER_API_KEY", "CENTER")
+    assert get_settings().youth_center_api_key == "CENTER"

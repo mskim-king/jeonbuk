@@ -31,7 +31,7 @@ PREFIX = {"youth": "youth-", "welfare": "welfare-"}
 
 def redact(message: str, settings: Settings) -> str:
     """오류 메시지(요청 URL 포함 가능)에서 API 키를 가립니다."""
-    for secret in (settings.youth_api_key, settings.data_go_kr_api_key, settings.google_api_key):
+    for secret in (settings.youth_api_key, settings.youth_center_api_key, settings.data_go_kr_api_key, settings.google_api_key):
         if secret:
             message = message.replace(secret, "***")
     return message
@@ -110,8 +110,8 @@ def _run_policies(only: str | None, dry_run: bool, s: Settings) -> int:
 
 def run_centers(dry_run: bool, s: Settings) -> None:
     """청년센터 수집. 키 권한이 없거나 API 가 일시 오류여도 전체 수집을 실패로 만들지 않는다."""
-    if not s.youth_api_key:
-        print("· center: YOUTH_POLICY_API_KEY 없음 → 건너뜀")
+    if not s.youth_center_api_key:
+        print("· center: YOUTH_CENTER_API_KEY/YOUTH_POLICY_API_KEY 없음 → 건너뜀")
         return
     try:
         centers = youth_center.fetch(s)

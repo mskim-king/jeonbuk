@@ -26,7 +26,7 @@ from src.utils import find_records  # noqa: E402
 
 
 def _redact(msg: str, s) -> str:
-    for secret in (s.youth_api_key, s.data_go_kr_api_key):
+    for secret in (s.youth_api_key, s.youth_center_api_key, s.data_go_kr_api_key):
         if secret:
             msg = msg.replace(secret, "***")
     return msg
@@ -70,10 +70,10 @@ def check_youth() -> int:
 
 def check_center() -> int:
     s = get_settings()
-    if not s.youth_api_key:
-        print("YOUTH_POLICY_API_KEY 가 .env 에 없어요. (청년센터 API 도 같은 온통청년 키를 써요)")
+    if not s.youth_center_api_key:
+        print("YOUTH_CENTER_API_KEY(또는 YOUTH_POLICY_API_KEY)가 .env 에 없어요.")
         return 1
-    params = {s.youth_api_key_param: s.youth_api_key, s.youth_page_param: 1, s.youth_size_param: 100, "rtnType": "json"}
+    params = {s.youth_center_api_key_param: s.youth_center_api_key, s.youth_page_param: 1, s.youth_size_param: 100, "rtnType": "json"}
     try:
         r = requests.get(s.youth_center_api_url, params=params, timeout=30)
     except requests.RequestException as exc:

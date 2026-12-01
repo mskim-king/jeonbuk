@@ -34,6 +34,7 @@ jobs:
         continue-on-error: true
         env:
           YOUTH_POLICY_API_KEY: ${{ secrets.YOUTH_POLICY_API_KEY }}
+          YOUTH_CENTER_API_KEY: ${{ secrets.YOUTH_CENTER_API_KEY }}
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
           ONLY: ${{ github.event.inputs.only }}
         run: python scripts/collect.py ${ONLY:+--only "$ONLY"}
