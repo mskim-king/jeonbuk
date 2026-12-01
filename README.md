@@ -17,7 +17,7 @@
 - 거주지만 맞는다고 '해당 가능'이라 하지 않습니다. 세부 조건을 확인할 수 없으면 '확인 필요'.
 - **키가 없어도 항상 동작**: 샘플 데이터 + 로컬 TF-IDF 검색 + 추출형 답변으로 자동 폴백. 키가 일부만 발급돼도 OK.
 - 업로드 파일·입력 정보는 저장하지 않고, 주민등록번호·휴대전화는 AI 처리 전에 마스킹.
-- 지도에서 시·군을 누르면 그 지역 **청년센터**(이름·전화·주소·홈페이지)도 함께 보여줍니다. 온통청년 청년센터 API(`/go/ythip/getSpace`)를 수집해 `data/youth_centers.json` 에 저장하고, AI 상담 검색에도 함께 색인합니다. 키는 `YOUTH_CENTER_API_KEY`(없으면 `YOUTH_POLICY_API_KEY`)를 씁니다. 온통청년 마이페이지 > OPEN API 에서 청년센터 API 를 따로 신청·승인받아야 하고, 승인된 키가 다르면 GitHub 저장소 Settings > Secrets > Actions 에 `YOUTH_CENTER_API_KEY` 로 등록하세요. 매일 06:00(KST) 자동 수집되며, 바로 돌리려면 Actions 의 *Collect public data* 를 `only=center` 로 실행합니다. 이 API 권한이 없으면 센터 영역만 숨겨지고 나머지는 그대로 동작합니다.
+- 지도에서 시·군을 누르면 그 지역 **청년센터**(이름·전화·주소·홈페이지)도 함께 보여줍니다. 온통청년 청년센터 API(`/go/ythip/getSpace`)를 수집해 `data/youth_centers.json` 에 저장하고, AI 상담 검색에도 함께 색인합니다. 키는 `YOUTH_CENTER_API_KEY`(없으면 `YOUTH_POLICY_API_KEY`)를 씁니다. 온통청년 마이페이지 > OPEN API 에서 청년센터 API 를 따로 신청·승인받아야 하고, 승인된 키가 다르면 GitHub 저장소 Settings > Secrets > Actions 에 `YOUTH_CENTER_API_KEY` 로 등록하세요. 매일 09:00(KST) 자동 수집되며, 바로 돌리려면 Actions 의 *Collect public data* 를 `only=center` 로 실행합니다. 이 API 권한이 없으면 센터 영역만 숨겨지고 나머지는 그대로 동작합니다.
 - 큰 글씨 모드, 모바일 우선 레이아웃.
 - 지도 색은 수집된 공공데이터의 **시·군별 정책 건수**입니다(예산·혜택 크기와 무관). '전북 전체' 대상 사업은 모든 지역에 해당하므로 지도 집계에서 제외하고 따로 표시합니다.
 - 처리 중 화면에는 전북특별자치도 CI와 슬로건(도민과 함께 체감성장 · 세계와 함께 더 큰 성장)이 나옵니다.
@@ -89,7 +89,7 @@ python scripts/collect.py --dry-run    #    저장 없이 건수만 확인
 | 워크플로 | 시점 | 하는 일 |
 |---|---|---|
 | `ci.yml` | push / PR | 테스트 실행 |
-| `collect.yml` | 매일 06:00 KST + 수동 | 공공데이터 수집 → 변경 시 `data/policies.json` 커밋 → 배포 플랫폼이 자동 재배포 |
+| `collect.yml` | 매일 09:00 KST + 수동 | 공공데이터 수집 → 변경 시 `data/policies.json` 커밋 → 배포 플랫폼이 자동 재배포 |
 | `deploy-render.yml` | CI 성공 후 | (선택) Render 배포 훅 호출 |
 
 `collect.yml` 이 쓰려면 저장소 **Settings → Secrets and variables → Actions** 에 `YOUTH_POLICY_API_KEY`, `DATA_GO_KR_API_KEY` 등록(없으면 건너뜀). *Settings → Actions → General → Workflow permissions* 가 *Read and write* 인지 확인하세요.

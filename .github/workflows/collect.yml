@@ -1,10 +1,10 @@
 name: Collect public data
 
-# 매일 06:00 KST(21:00 UTC)에 공공데이터를 수집해 data/policies.json 을 갱신합니다.
+# 매일 09:00 KST(00:00 UTC)에 공공데이터를 수집해 data/policies.json 을 갱신합니다.
 # 변경이 있으면 main 에 커밋 → Streamlit Cloud / Render 가 자동으로 재배포합니다.
 on:
   schedule:
-    - cron: "0 21 * * *"
+    - cron: "0 0 * * *"
   workflow_dispatch:
     inputs:
       only:
