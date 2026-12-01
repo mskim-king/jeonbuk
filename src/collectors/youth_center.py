@@ -29,6 +29,8 @@ KEYS = {
 }
 PAGE_SIZE = 100
 MAX_PAGES = 10
+# 마지막 fetch 의 진단 정보(0건일 때 원인 파악용). 키 값은 담지 않는다.
+last_diag: str = ""
 
 
 def _region_of(sgg_name: str, address: str) -> str:
@@ -78,8 +80,11 @@ def parse_records(records: list[dict], settings: Settings) -> list[dict]:
 def fetch(settings: Settings, session: requests.Session | None = None) -> list[dict]:
     if not settings.youth_api_key:
         raise RuntimeError("YOUTH_POLICY_API_KEY 가 설정되지 않았어요.")
+    global last_diag
+    last_diag = ""
     sess = session or requests.Session()
     collected: dict[str, dict] = {}
+    seen = 0
     for page in range(1, MAX_PAGES + 1):
         params = {
             settings.youth_api_key_param: settings.youth_api_key,
@@ -94,10 +99,21 @@ def fetch(settings: Settings, session: requests.Session | None = None) -> list[d
                 break  # 앞선 페이지는 살린다
             raise
         records = find_records(data)
+        if page == 1:
+            top = list(data.keys())[:8] if isinstance(data, dict) else type(data).__name__
+            msg = ""
+            if isinstance(data, dict):
+                for k in ("resultMessage", "message", "msg", "errMsg", "resultCode", "code"):
+                    if k in data:
+                        msg += f" {k}={str(data[k])[:80]}"
+            sample = sorted(records[0].keys())[:12] if records and isinstance(records[0], dict) else []
+            last_diag = f"응답 최상위 키={top}{msg} / 레코드 {len(records)}건 / 첫 레코드 키={sample}"
         if not records:
             break
+        seen += len(records)
         for item in parse_records(records, settings):
             collected[item["id"]] = item
         if len(records) < PAGE_SIZE:
             break
+    last_diag += f" / 전국 {seen}건 중 전북 {len(collected)}건"
     return sorted(collected.values(), key=lambda c: (c["region"], c["name"]))

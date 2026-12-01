@@ -121,6 +121,9 @@ def run_centers(dry_run: bool, s: Settings) -> None:
     print(f"· center: {len(centers)}건 수집")
     if not centers:
         print("  ! 전북 청년센터가 0건이라 이전 수집분을 유지합니다.")
+        diag = getattr(youth_center, "last_diag", "")
+        if diag:
+            print(f"  진단: {redact(diag, s)}")
         return
     try:
         old = json.loads(CENTER_PATH.read_text(encoding="utf-8")).get("centers", [])

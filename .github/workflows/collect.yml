@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "0 21 * * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "일부만 수집 (비우면 전체: youth / welfare / center)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -30,7 +35,8 @@ jobs:
         env:
           YOUTH_POLICY_API_KEY: ${{ secrets.YOUTH_POLICY_API_KEY }}
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
-        run: python scripts/collect.py
+          ONLY: ${{ github.event.inputs.only }}
+        run: python scripts/collect.py ${ONLY:+--only "$ONLY"}
       - name: Commit changes
         run: |
           if [ -n "$(git status --porcelain data/policies.json data/youth_centers.json)" ]; then
