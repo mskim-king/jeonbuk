@@ -65,8 +65,6 @@ def test_all_equal_counts_do_not_divide_by_zero():
 
 def test_html_helpers_escape_and_show_ci():
     st = rm.compute_stats([pol(1, ["전주시"]), pol(2, ["익산시"]), pol(3, ["익산시"])])
-    board = ui.leaderboard_html(st, "남원시")
-    assert "익산시" in board and "남원시" in board and "jb-row sel" in board
     res = ui.region_result_html(st.regions["익산시"], st)
     assert "익산시 조회 결과" in res and "도내 혜택 순위" in res
     load = ui.loading_html("<b>찾는 중</b>")

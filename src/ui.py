@@ -140,6 +140,8 @@ button[data-baseweb="tab"] {font-weight: 700; font-size: 1rem;}
 .jb-row .tr i {display: block; height: 12px; border-radius: 99px; background: linear-gradient(90deg, #4C73CF, #214295);}
 .jb-row .ct {width: 44px; text-align: right; font-size: .84rem; color: #3A4A75;}
 .jb-row.sel {background: #FFF6DB; border-radius: 8px; margin: 0 -6px; padding: 3px 6px;}
+[class*="st-key-rank-"] button {min-height: 2.1rem; padding: .15rem .8rem; margin: -6px 0;}
+[class*="st-key-flt-"] button {min-height: 2.3rem; padding: .2rem .4rem;}
 .jb-note {font-size: .78rem; color: #667085; line-height: 1.5; margin-top: 6px;}
 
 /* 로딩 (CI + 슬로건) */
@@ -293,11 +295,8 @@ def loading(message: str, min_seconds: float = 1.0):
 
 
 # --- 지역 히트맵 결과 -----------------------------------------------------
-def region_result_html(stat, stats, center_count: int = 0) -> str:
+def region_result_html(stat, stats) -> str:
     """선택한 시·군의 조회 결과(건수·순위·전북 공통·분야)."""
-    cats = "".join(f"<span>{escape(k)} {v}건</span>" for k, v in list(stat.categories.items())[:4])
-    if center_count:
-        cats = f"<span>청년센터 {center_count}곳</span>" + cats
     return (
         f"<h5 style='margin:2px 0 0;font-size:1.15rem;padding:0'>{escape(stat.name)} 조회 결과</h5>"
         '<div class="jb-tiles">'
@@ -305,25 +304,7 @@ def region_result_html(stat, stats, center_count: int = 0) -> str:
         f'<div class="jb-tile"><b>{stat.rank}<small>위 / 14</small></b><span>도내 혜택 순위</span></div>'
         f'<div class="jb-tile"><b>{stats.common}<small>건</small></b><span>전북 공통 혜택</span></div>'
         "</div>"
-        f'<div class="jb-chips">{cats}</div>'
     )
-
-
-def leaderboard_html(stats, selected: str | None, top: int = 5) -> str:
-    ranking = stats.ranking()
-    mx = max(stats.max_count, 1)
-    shown = ranking[:top]
-    if selected and all(s.name != selected for s in shown):
-        shown = shown + [stats.regions[selected]]
-    rows = []
-    for s in shown:
-        cls = " sel" if s.name == selected else ""
-        rows.append(
-            f'<div class="jb-row{cls}"><span class="rk">{s.rank}</span><span class="nm">{escape(s.name)}</span>'
-            f'<span class="tr"><i style="width:{round(s.count / mx * 100)}%"></i></span>'
-            f'<span class="ct">{s.count}건</span></div>'
-        )
-    return f'<div class="jb-board"><h5>지역별 혜택 TOP {top}</h5>{"".join(rows)}</div>'
 
 
 def centers_html(region: str, centers) -> str:

@@ -26,7 +26,7 @@ def test_app_starts_without_keys():
 
 def test_form_requires_core_fields():
     at = run_app()
-    at.button[0].click().run()  # 폼 제출(아무것도 입력 안 함)
+    next(b for b in at.button if b.label == "내게 맞는 혜택 찾기").click().run()  # 폼 제출(아무것도 입력 안 함)
     assert not at.exception
     assert any("꼭 선택" in w.value for w in at.warning)
 
@@ -96,3 +96,33 @@ def test_region_panel_shows_youth_centers_when_collected():
         assert "군산시 청년센터 1곳" in joined and "군산 청년센터" in joined and "청년센터 1곳" in joined
     finally:
         path.unlink(missing_ok=True)
+
+
+def test_top5_click_selects_region_and_resets_filter():
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["map_sel"] = "군산시"
+    at.session_state["map_filter"] = "청년센터"
+    at.run()
+    rank_btns = [b for b in at.button if b.key and b.key.startswith("rank-")]
+    target = next(b for b in rank_btns if b.key != "rank-군산시")
+    target.click().run()
+    assert not at.exception, at.exception
+    assert at.session_state["map_sel"] == target.key.removeprefix("rank-")
+    assert at.session_state["map_filter"] is None
+    assert at.session_state["profile"].region == at.session_state["map_sel"]
+
+
+def test_category_chip_filters_policy_list():
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["map_sel"] = "군산시"
+    at.run()
+    chips = [b for b in at.button if b.key and b.key.startswith("flt-") and b.key != "flt-all"]
+    assert chips, "분야 칩이 있어야 해요"
+    chips[0].click().run()
+    assert not at.exception, at.exception
+    cat = chips[0].key.removeprefix("flt-")
+    assert at.session_state["map_filter"] == cat
+    joined = " ".join(m.value for m in at.markdown)
+    assert f"군산시 {cat}" in joined
+    next(b for b in at.button if b.key == "flt-all").click().run()
+    assert at.session_state["map_filter"] is None

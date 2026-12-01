@@ -43,6 +43,7 @@ ss.setdefault("last_upload", None)
 ss.setdefault("large", False)
 ss.setdefault("map_sel", None)
 ss.setdefault("map_n", 5)
+ss.setdefault("map_filter", None)  # None=전체, "청년센터", 또는 분야명
 
 ui.inject_css(large=bool(ss.large))
 
@@ -105,6 +106,24 @@ def render_policy(policy: Policy, verdict=None, key: str = "") -> None:
             st.link_button("공고·신청 페이지 열기 ↗", url, key=f"lnk-{key}-{policy.id}")
 
 
+CENTER_FILTER = "청년센터"
+
+
+def pick_region(name: str) -> None:
+    """지도 클릭·TOP5 클릭 공통: 그 지역의 전체 결과를 보여준다."""
+    ss.map_sel = name
+    ss.map_n = 5
+    ss.map_filter = None
+    ss.map_pending = True
+    if ss.profile.region != name:
+        ss.profile = replace(ss.profile, region=name)
+
+
+def pick_filter(value) -> None:
+    ss.map_filter = value
+    ss.map_n = 5
+
+
 # --- 탭 1: 맞춤 혜택 ------------------------------------------------------
 with tab_find:
     p: Profile = ss.profile
@@ -115,40 +134,67 @@ with tab_find:
     with col_map:
         clicked = regionmap.render_map(stats, ss.map_sel)
     if clicked and clicked != ss.map_sel:
-        ss.map_sel = clicked
-        ss.map_n = 5
-        ss.map_pending = True
-        if p.region != clicked:
-            ss.profile = replace(p, region=clicked)
+        pick_region(clicked)
         st.rerun()  # 선택 표시(노란 테두리)·결과를 새 선택 기준으로 다시 그린다
     with col_res:
         sel = ss.map_sel
+        centers_here = centers_by_region.get(sel, []) if sel else []
         if ss.pop("map_pending", False) and sel:
             with ui.loading(f"{sel} 혜택을 찾는 중이에요…", 1.0):
                 pass
         if sel:
-            st.markdown(
-                ui.region_result_html(stats.regions[sel], stats, len(centers_by_region.get(sel, []))),
-                unsafe_allow_html=True,
-            )
+            st.markdown(ui.region_result_html(stats.regions[sel], stats), unsafe_allow_html=True)
+            # 눌러서 해당 건만 보는 필터 (예: 청년센터 1곳, 일자리 22건)
+            chips = [(None, f"전체 {stats.regions[sel].count}건")]
+            if centers_here:
+                chips.append((CENTER_FILTER, f"청년센터 {len(centers_here)}곳"))
+            chips += [(k, f"{k} {v}건") for k, v in list(stats.regions[sel].categories.items())[:6]]
+            if ss.map_filter not in [c[0] for c in chips]:
+                ss.map_filter = None
+            for row in range(0, len(chips), 3):
+                cols = st.columns(3)
+                for col, (value, label) in zip(cols, chips[row : row + 3]):
+                    col.button(
+                        label,
+                        key=f"flt-{value or 'all'}",
+                        type="primary" if ss.map_filter == value else "secondary",
+                        use_container_width=True,
+                        on_click=pick_filter,
+                        args=(value,),
+                    )
         else:
             ui.empty_state("시·군을 눌러 보세요", "마우스를 올리면 혜택 건수와 순위가 보여요. 진한 색일수록 혜택이 많은 지역이에요.")
-        st.markdown(ui.leaderboard_html(stats, sel), unsafe_allow_html=True)
+        st.markdown("<h5 style='margin:10px 0 2px;padding:0'>지역별 혜택 TOP 5 <small style='font-weight:400'>· 지역을 누르면 전체를 보여줘요</small></h5>", unsafe_allow_html=True)
+        board = stats.ranking()[:5]
+        if sel and all(r.name != sel for r in board):
+            board = board + [stats.regions[sel]]
+        for r in board:
+            st.button(
+                f"{r.rank}위 · {r.name} · {r.count}건",
+                key=f"rank-{r.name}",
+                type="primary" if r.name == sel else "secondary",
+                use_container_width=True,
+                on_click=pick_region,
+                args=(r.name,),
+            )
     st.caption(
         "※ 수집된 공공데이터 정책 건수 기준이에요(예산·혜택 크기와는 달라요). "
         f"전북 전체 대상 {stats.common}건은 모든 지역에 해당해 지도 집계에서 뺐어요."
     )
 
     if ss.map_sel:
+        flt = ss.map_filter
         regional = stats.regions[ss.map_sel].policies
-        if centers_by_region.get(ss.map_sel):
+        shown = [x for x in regional if flt in (None, CENTER_FILTER) or x.category == flt]
+        if flt in (None, CENTER_FILTER) and centers_by_region.get(ss.map_sel):
             st.markdown(ui.centers_html(ss.map_sel, centers_by_region[ss.map_sel]), unsafe_allow_html=True)
-        st.markdown(f"##### {ss.map_sel} 혜택 {len(regional)}건")
-        for policy in regional[: ss.map_n]:
-            render_policy(policy, None, key="map")
-        if len(regional) > ss.map_n and st.button(f"{min(5, len(regional) - ss.map_n)}건 더 보기", key="map_more"):
-            ss.map_n += 5
-            st.rerun()
+        if flt != CENTER_FILTER:
+            st.markdown(f"##### {ss.map_sel} {flt or '혜택'} {len(shown)}건")
+            for policy in shown[: ss.map_n]:
+                render_policy(policy, None, key="map")
+            if len(shown) > ss.map_n and st.button(f"{min(5, len(shown) - ss.map_n)}건 더 보기", key="map_more"):
+                ss.map_n += 5
+                st.rerun()
         st.divider()
 
     with st.form("profile_form"):
