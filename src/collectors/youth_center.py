@@ -50,7 +50,7 @@ def _is_jeonbuk(rec: dict, settings: Settings) -> bool:
         any(sido_cd.startswith(p) for p in settings.youth_region_prefixes)
         or "전북" in sido_nm
         or "전라북도" in sido_nm
-        or addr.startswith(("전북", "전라북도"))
+        or any(t in addr for t in ("전북", "전라북도"))
     )
 
 
@@ -86,6 +86,7 @@ def fetch(settings: Settings, session: requests.Session | None = None) -> list[d
     collected: dict[str, dict] = {}
     seen = 0
     sidos: dict[str, int] = {}
+    addrs: list[str] = []
     for page in range(1, MAX_PAGES + 1):
         params = {
             settings.youth_api_key_param: settings.youth_api_key,
@@ -116,9 +117,13 @@ def fetch(settings: Settings, session: requests.Session | None = None) -> list[d
             if isinstance(r, dict):
                 k = f"{pick(r, KEYS['sido_cd'], '')}:{clean(pick(r, KEYS['sido_nm'], ''))}"
                 sidos[k] = sidos.get(k, 0) + 1
+                if len(addrs) < 4 and any(x in clean(pick(r, KEYS["addr"], "")) for x in ("전주", "익산", "군산", "전북")):
+                    addrs.append(clean(pick(r, KEYS["addr"], ""))[:30])
+                elif len(addrs) < 2:
+                    addrs.append(clean(pick(r, KEYS["addr"], ""))[:30])
         for item in parse_records(records, settings):
             collected[item["id"]] = item
         if len(records) < PAGE_SIZE:
             break
-    last_diag += f" / 전국 {seen}건 중 전북 {len(collected)}건 / 시도 분포={sidos}"
+    last_diag += f" / 주소예시={addrs[:4]} / 전국 {seen}건 중 전북 {len(collected)}건 / 시도 분포={sidos}"
     return sorted(collected.values(), key=lambda c: (c["region"], c["name"]))
