@@ -141,26 +141,47 @@ def fetch(settings: Settings, session: requests.Session | None = None) -> list[P
     extra = dict(parse_qsl(settings.youth_extra_params))
     page_size = 100
     collected: dict[str, Policy] = {}
-    for page in range(1, settings.collect_max_pages * 10 + 1):
+    failed: list[int] = []
+    last_page = settings.collect_max_pages * 10
+
+    def grab(page: int, tries: int = 3):
         params = {
             settings.youth_api_key_param: settings.youth_api_key,
             settings.youth_page_param: page,
             settings.youth_size_param: page_size,
             **extra,
         }
+        return find_records(_get_json(sess, settings.youth_api_url, params, tries=tries))
+
+    for page in range(1, last_page + 1):
         try:
-            data = _get_json(sess, settings.youth_api_url, params)
+            records = grab(page)
         except requests.RequestException as exc:
-            if collected:
-                # 일부 페이지만 실패해도 이미 받은 데이터는 살린다 (서버 일시 오류 대비)
-                print(f"  ! youth {page}페이지 실패({type(exc).__name__}) → 앞선 {len(collected)}건만 저장")
-                break
-            raise
-        records = find_records(data)
+            if page == 1:
+                raise
+            # 한 페이지가 실패해도 건너뛰고 계속 받는다(뒤에서 다시 시도)
+            print(f"  ! youth {page}페이지 실패({type(exc).__name__}) → 나중에 재시도")
+            failed.append(page)
+            continue
         if not records:
             break
         for p in parse_records(records, settings):
             collected[p.id] = p
         if len(records) < page_size:
             break
+    # 실패한 페이지를 천천히 다시 시도해 누락을 메운다
+    for attempt in range(1, 4):
+        if not failed:
+            break
+        time.sleep(5 * attempt)
+        for page in list(failed):
+            try:
+                records = grab(page, tries=4)
+            except requests.RequestException:
+                continue
+            for p in parse_records(records, settings):
+                collected[p.id] = p
+            failed.remove(page)
+    if failed:
+        print(f"  ! youth 끝내 받지 못한 페이지: {failed} (다음 수집 때 다시 시도)")
     return list(collected.values())

@@ -194,6 +194,33 @@ def test_youth_fetch_keeps_partial_when_later_page_fails(monkeypatch):
     assert len(items) == 100
 
 
+def test_youth_fetch_skips_failed_middle_page_then_recovers_it(monkeypatch):
+    """중간 페이지가 한 번 실패해도 건너뛰고 계속 받고, 마지막에 다시 시도해 메운다."""
+    import requests as rq
+
+    monkeypatch.setenv("YOUTH_POLICY_API_KEY", "SECRET")
+    monkeypatch.setattr(youth.time, "sleep", lambda *_: None)
+    s = get_settings()
+    base = YOUTH_PAYLOAD["result"]["youthPolicyList"][0]
+
+    def page_of(n, count):
+        return {"result": {"youthPolicyList": [{**base, "plcyNo": f"P{n}-{i}"} for i in range(count)]}}
+
+    class Sess:
+        calls2 = 0
+
+        def get(self, url, params=None, timeout=None):
+            n = params["pageNum"]
+            if n == 2:
+                Sess.calls2 += 1
+                if Sess.calls2 <= 3:  # 첫 시도(재시도 3회 포함)는 모두 실패
+                    raise rq.ConnectionError("boom")
+            return FakeResp(js=page_of(n, 100 if n < 3 else 5))
+
+    items = youth.fetch(s, session=Sess())
+    assert len(items) == 205  # 1페이지 100 + 2페이지 100(재시도로 복구) + 3페이지 5
+
+
 # --- 청년센터 API (getSpace) ------------------------------------------------
 CENTER_PAYLOAD = {
     "resultCode": 200,
