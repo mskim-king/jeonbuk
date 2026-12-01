@@ -1,0 +1,110 @@
+{
+  "updated_at": "2026-12-01 23:30 KST",
+  "count": 13,
+  "centers": [
+    {
+      "id": "center-10192",
+      "name": "김제청년공간 E :DA(이다)",
+      "region": "김제시",
+      "phone": "063-545-2030",
+      "address": "전라북도 김제시 남북10길 44",
+      "url": "http://www.ieda.or.kr"
+    },
+    {
+      "id": "center-10193",
+      "name": "남원시 청년·창업센터 「청년마루」",
+      "region": "남원시",
+      "phone": "063-632-2030",
+      "address": "남원시 동문로 50-7",
+      "url": "https://www.namwon2030.or.kr/"
+    },
+    {
+      "id": "center-10194",
+      "name": "부안청년UP센터",
+      "region": "부안군",
+      "phone": "063-584-2662",
+      "address": "부안군 부안읍 군청길7",
+      "url": "https://www.buan.go.kr/youthup/index.buan?menuCd=DOM_000001901000000000"
+    },
+    {
+      "id": "center-10317",
+      "name": "순창청년문화센터",
+      "region": "순창군",
+      "phone": "063-650-1587",
+      "address": "순창군 순창읍 교성2길 25",
+      "url": "https://www.sunchang.go.kr/index.do?menuUid=ff8080819a2f0e3b019ac9447b0c4968"
+    },
+    {
+      "id": "center-10318",
+      "name": "완주청년종합지원센터",
+      "region": "완주군",
+      "phone": "063-262-1480",
+      "address": "봉동읍 장기리 212-5, 2층",
+      "url": "https://youth.wanju.go.kr/index.wanju"
+    },
+    {
+      "id": "center-10319",
+      "name": "이서나루",
+      "region": "완주군",
+      "phone": "063-229-3230",
+      "address": "완주군 이서면 갈산로 40, 5층",
+      "url": "https://www.instagram.com/planetwanju._3"
+    },
+    {
+      "id": "center-10195",
+      "name": "플래닛 완주2호 청촌방앗간",
+      "region": "완주군",
+      "phone": "063-290-3237",
+      "address": "완주군 고산면 고산로 100, 2층",
+      "url": "https://www.instagram.com/cheongchon_mill/"
+    },
+    {
+      "id": "center-10196",
+      "name": "플래닛완주1호 완충지대",
+      "region": "완주군",
+      "phone": "070-4113-7770",
+      "address": "전라북도 완주군 삼례읍 삼례로 382, 4층",
+      "url": "https://www.instagram.com/wanchungjidae/"
+    },
+    {
+      "id": "center-10197",
+      "name": "익산 청년시청",
+      "region": "익산시",
+      "phone": "063-859-7384",
+      "address": "익산시 중앙로 22-202",
+      "url": "https://youthforest.iksan.go.kr/index.iksan"
+    },
+    {
+      "id": "center-10199",
+      "name": "전북청년허브센터",
+      "region": "전주시",
+      "phone": "063-227-2030",
+      "address": "전라북도 전주시 덕진구 오공로 123 테크비즈센터 4층",
+      "url": "http://www.jb2030.or.kr"
+    },
+    {
+      "id": "center-10201",
+      "name": "청년이음전주",
+      "region": "전주시",
+      "phone": "063-281-5318",
+      "address": "전주시 완산구 현무1길 31-5",
+      "url": "https://youth.jeonju.go.kr/"
+    },
+    {
+      "id": "center-10200",
+      "name": "청년지원센터 청정지대",
+      "region": "정읍시",
+      "phone": "063-536-0333",
+      "address": "정읍시 서성길 6",
+      "url": "http://청정지대.kr"
+    },
+    {
+      "id": "center-10202",
+      "name": "진안군청년센터 (월랑)",
+      "region": "진안군",
+      "phone": "010-3253-2501",
+      "address": "전라북도 진안군 진안읍 우화1길 7",
+      "url": "https://www.instagram.com/jincheong2025"
+    }
+  ]
+}
