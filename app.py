@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from dataclasses import replace
+from pathlib import Path
 
 import streamlit as st
 
+from src import centers as centerlib
 from src import regionmap, ui
 from src.config import get_settings
 from src.eligibility import ELIGIBLE, INELIGIBLE, MAYBE, evaluate, rank
@@ -22,9 +24,12 @@ from src.rag import PolicyIndex, split_text_chunks, tfidf_rank
 from src.store import data_signature, load_policies
 from src.upload import UploadError, analyze_notice, extract_text
 
+# page_icon 은 ui 모듈에 기대지 않는다: 배포(코드 갱신) 직후 옛 모듈이 잠깐 남아도 첫 줄에서 죽지 않게
+_ICON = Path(__file__).resolve().parent / "assets" / "jeonbuk_ci.png"
+
 st.set_page_config(
     page_title="전북혜택톡 — 전북 정착·복지 비서",
-    page_icon=str(ui.CI_PATH) if ui.CI_PATH.exists() else "🌾",
+    page_icon=_ICON if _ICON.exists() else "🌾",
     layout="centered",
     initial_sidebar_state="collapsed",
 )
@@ -48,14 +53,21 @@ def _load(sig: str):
     return load_policies()
 
 
+@st.cache_data(show_spinner=False)
+def _centers(sig: str):
+    return centerlib.load_centers()
+
+
 @st.cache_resource(show_spinner="공고 자료를 색인하는 중이에요…")
 def _index(sig: str, llm_enabled: bool, use_embeddings: bool) -> PolicyIndex:
     policies, _ = load_policies()
-    return PolicyIndex(policies)
+    # 청년센터는 AI 상담 검색에만 함께 색인한다 (판정·지도 집계에는 넣지 않음)
+    return PolicyIndex(policies + centerlib.as_policies(centerlib.load_centers()))
 
 
 sig = data_signature()
 policies, meta = _load(sig)
+centers_by_region = centerlib.by_region(_centers(sig))
 index = _index(sig, settings.llm_enabled, settings.use_embeddings)
 
 # --- 상단 ---------------------------------------------------------------
@@ -115,7 +127,10 @@ with tab_find:
             with ui.loading(f"{sel} 혜택을 찾는 중이에요…", 1.0):
                 pass
         if sel:
-            st.markdown(ui.region_result_html(stats.regions[sel], stats), unsafe_allow_html=True)
+            st.markdown(
+                ui.region_result_html(stats.regions[sel], stats, len(centers_by_region.get(sel, []))),
+                unsafe_allow_html=True,
+            )
         else:
             ui.empty_state("시·군을 눌러 보세요", "마우스를 올리면 혜택 건수와 순위가 보여요. 진한 색일수록 혜택이 많은 지역이에요.")
         st.markdown(ui.leaderboard_html(stats, sel), unsafe_allow_html=True)
@@ -126,6 +141,8 @@ with tab_find:
 
     if ss.map_sel:
         regional = stats.regions[ss.map_sel].policies
+        if centers_by_region.get(ss.map_sel):
+            st.markdown(ui.centers_html(ss.map_sel, centers_by_region[ss.map_sel]), unsafe_allow_html=True)
         st.markdown(f"##### {ss.map_sel} 혜택 {len(regional)}건")
         for policy in regional[: ss.map_n]:
             render_policy(policy, None, key="map")

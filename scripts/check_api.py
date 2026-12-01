@@ -2,6 +2,7 @@
 """API 키 발급 직후 '실제 응답 구조'를 확인하는 진단 스크립트.
 
 사용:  python scripts/check_api.py youth      # 온통청년 청년정책 API
+       python scripts/check_api.py center     # 온통청년 청년센터 API (getSpace)
        python scripts/check_api.py welfare    # 지자체복지서비스 API
 
 출력: HTTP 상태, 응답 형식, 최상위 키, 첫 레코드의 필드명과 값 일부.
@@ -67,6 +68,37 @@ def check_youth() -> int:
     return 0
 
 
+def check_center() -> int:
+    s = get_settings()
+    if not s.youth_api_key:
+        print("YOUTH_POLICY_API_KEY 가 .env 에 없어요. (청년센터 API 도 같은 온통청년 키를 써요)")
+        return 1
+    params = {s.youth_api_key_param: s.youth_api_key, s.youth_page_param: 1, s.youth_size_param: 100, "rtnType": "json"}
+    try:
+        r = requests.get(s.youth_center_api_url, params=params, timeout=30)
+    except requests.RequestException as exc:
+        print("요청 실패:", _redact(str(exc), s))
+        return 1
+    print("HTTP", r.status_code, "|", r.headers.get("content-type"))
+    try:
+        data = r.json()
+    except ValueError:
+        print("JSON 이 아니에요. 앞부분:", _redact(r.text[:300], s))
+        return 1
+    print("최상위 키:", list(data) if isinstance(data, dict) else type(data).__name__)
+    records = find_records(data)
+    print("레코드 수:", len(records))
+    if records:
+        _show_record(records[0])
+        from collections import Counter
+
+        print("시도별:", dict(Counter(str(x.get("stdgCtpvCdNm", "?")) for x in records).most_common(20)))
+        from src.collectors import youth_center
+
+        print("전북으로 걸러진 센터 수(이 페이지):", len(youth_center.parse_records(records, s)))
+    return 0
+
+
 def check_welfare() -> int:
     s = get_settings()
     if not s.data_go_kr_api_key:
@@ -100,6 +132,8 @@ if __name__ == "__main__":
     target = sys.argv[1] if len(sys.argv) > 1 else ""
     if target == "youth":
         raise SystemExit(check_youth())
+    if target == "center":
+        raise SystemExit(check_center())
     if target == "welfare":
         raise SystemExit(check_welfare())
     print(__doc__)

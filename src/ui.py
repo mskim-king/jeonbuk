@@ -293,9 +293,11 @@ def loading(message: str, min_seconds: float = 1.0):
 
 
 # --- 지역 히트맵 결과 -----------------------------------------------------
-def region_result_html(stat, stats) -> str:
+def region_result_html(stat, stats, center_count: int = 0) -> str:
     """선택한 시·군의 조회 결과(건수·순위·전북 공통·분야)."""
     cats = "".join(f"<span>{escape(k)} {v}건</span>" for k, v in list(stat.categories.items())[:4])
+    if center_count:
+        cats = f"<span>청년센터 {center_count}곳</span>" + cats
     return (
         f"<h5 style='margin:2px 0 0;font-size:1.15rem;padding:0'>{escape(stat.name)} 조회 결과</h5>"
         '<div class="jb-tiles">'
@@ -322,3 +324,25 @@ def leaderboard_html(stats, selected: str | None, top: int = 5) -> str:
             f'<span class="ct">{s.count}건</span></div>'
         )
     return f'<div class="jb-board"><h5>지역별 혜택 TOP {top}</h5>{"".join(rows)}</div>'
+
+
+def centers_html(region: str, centers) -> str:
+    """선택한 시·군의 청년센터(온통청년 청년센터 API)."""
+    cards = []
+    for c in centers:
+        lines = []
+        if c.address:
+            lines.append(f"📍 {escape(c.address)}")
+        if c.phone:
+            tel = "".join(ch for ch in c.phone if ch.isdigit() or ch == "-")
+            lines.append(f'📞 <a href="tel:{escape(tel)}">{escape(c.phone)}</a>')
+        if c.url.startswith(("http://", "https://")):
+            lines.append(f'🔗 <a href="{escape(c.url)}" target="_blank" rel="noopener noreferrer">홈페이지</a>')
+        cards.append(
+            '<div class="jb-card">'
+            '<span class="badge soon">청년센터</span>'
+            f"<h4>{escape(c.name)}</h4>"
+            f'<div class="jb-meta">{"<br>".join(lines)}</div>'
+            "</div>"
+        )
+    return f"<h5 style='margin:6px 0 0;font-size:1.05rem;padding:0'>{escape(region)} 청년센터 {len(centers)}곳</h5>" + "".join(cards)

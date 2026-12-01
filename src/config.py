@@ -64,6 +64,7 @@ class Settings:
     youth_extra_params: str
     youth_region_prefixes: tuple[str, ...]
     youth_include_national: bool
+    youth_center_api_url: str  # 온통청년 청년센터 API (청년정책 API 와 같은 인증키)
     welfare_api_url: str
     welfare_search_words: tuple[str, ...]
     collect_max_pages: int
@@ -95,6 +96,9 @@ def get_settings() -> Settings:
             p.strip() for p in _get("YOUTH_REGION_PREFIXES", "52,45").split(",") if p.strip()
         ),
         youth_include_national=_get_bool("YOUTH_INCLUDE_NATIONAL", False),
+        youth_center_api_url=_get(
+            "YOUTH_CENTER_API_URL", "https://www.youthcenter.go.kr/go/ythip/getSpace"
+        ),
         welfare_api_url=_get(
             "WELFARE_API_URL", "https://apis.data.go.kr/B554287/LocalGovernmentWelfareInformations"
         ),

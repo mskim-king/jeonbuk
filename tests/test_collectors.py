@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from src.collectors import welfare, youth
+from src.collectors import welfare, youth, youth_center
 from src.config import get_settings
 from src.utils import find_records, normalize_date, parse_period
 
@@ -135,6 +135,8 @@ def test_collect_writes_and_skips_when_unchanged(tmp_path, monkeypatch):
     monkeypatch.setenv("YOUTH_POLICY_API_KEY", "SECRET")
     live = tmp_path / "policies.json"
     monkeypatch.setattr(collect, "LIVE_PATH", live)
+    monkeypatch.setattr(collect, "CENTER_PATH", tmp_path / "youth_centers.json")
+    monkeypatch.setattr(collect.youth_center, "fetch", lambda s: [])  # 청년센터는 별도 테스트에서 검증
     monkeypatch.setattr(collect.youth, "fetch", lambda s: youth.parse_records(find_records(YOUTH_PAYLOAD), s))
 
     assert collect.run() == 0
@@ -151,6 +153,8 @@ def test_collect_failure_keeps_previous_data_and_redacts_key(tmp_path, monkeypat
     monkeypatch.setenv("YOUTH_POLICY_API_KEY", "SECRET123")
     live = tmp_path / "policies.json"
     monkeypatch.setattr(collect, "LIVE_PATH", live)
+    monkeypatch.setattr(collect, "CENTER_PATH", tmp_path / "youth_centers.json")
+    monkeypatch.setattr(collect.youth_center, "fetch", lambda s: [])
     monkeypatch.setattr(collect.youth, "fetch", lambda s: youth.parse_records(find_records(YOUTH_PAYLOAD), s))
     collect.run()
     before = live.read_text(encoding="utf-8")
@@ -188,3 +192,86 @@ def test_youth_fetch_keeps_partial_when_later_page_fails(monkeypatch):
 
     items = youth.fetch(s, session=Sess())
     assert len(items) == 100
+
+
+# --- 청년센터 API (getSpace) ------------------------------------------------
+CENTER_PAYLOAD = {
+    "resultCode": 200,
+    "result": {
+        "pagging": {"totCount": 4},
+        "youthPolicyList": [
+            {"cntrSn": "101", "cntrNm": "전주시 청년센터", "cntrTelno": "063-111-2222",
+             "cntrAddr": "전북특별자치도 전주시 완산구 홍산로 1", "cntrDaddr": "2층",
+             "cntrUrlAddr": "https://example.go.kr/jeonju", "stdgCtpvCd": "52", "stdgCtpvCdNm": "전북특별자치도",
+             "stdgSggCd": "52111", "stdgSggCdNm": "전주시 완산구"},
+            {"cntrSn": "102", "cntrNm": "남원 청년공간", "cntrTelno": "", "cntrAddr": "전라북도 남원시 어딘가 3",
+             "cntrUrlAddr": "javascript:alert(1)", "stdgCtpvCd": "45", "stdgCtpvCdNm": "전라북도",
+             "stdgSggCdNm": "남원시"},
+            {"cntrSn": "201", "cntrNm": "서울 청년센터", "cntrAddr": "서울특별시 종로구", "stdgCtpvCd": "11",
+             "stdgCtpvCdNm": "서울특별시", "stdgSggCdNm": "종로구"},
+            {"cntrSn": "103", "cntrNm": "", "stdgCtpvCdNm": "전북특별자치도"},  # 이름 없음 → 제외
+        ],
+    },
+}
+
+
+def test_youth_center_parse_filters_jeonbuk_and_maps():
+    items = youth_center.parse_records(find_records(CENTER_PAYLOAD), get_settings())
+    assert [c["id"] for c in items] == ["center-101", "center-102"]  # 서울·이름 없는 항목 제외
+    jj = items[0]
+    assert jj["region"] == "전주시"  # '전주시 완산구' → 시로 합침
+    assert jj["address"] == "전북특별자치도 전주시 완산구 홍산로 1 2층"
+    assert jj["url"] == "https://example.go.kr/jeonju" and jj["phone"] == "063-111-2222"
+    assert items[1]["region"] == "남원시" and items[1]["url"] == ""  # http(s) 아닌 링크는 버림
+
+
+def test_youth_center_fetch_pages_and_params(monkeypatch):
+    monkeypatch.setenv("YOUTH_POLICY_API_KEY", "SECRET")
+    calls = []
+
+    class Resp:
+        status_code = 200
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return CENTER_PAYLOAD
+
+    class Sess:
+        def get(self, url, params=None, timeout=None):
+            calls.append((url, params))
+            return Resp()
+
+    got = youth_center.fetch(get_settings(), session=Sess())
+    assert len(got) == 2 and len(calls) == 1  # 100건 미만이면 한 페이지로 끝
+    url, params = calls[0]
+    assert url.endswith("/go/ythip/getSpace")
+    assert params["apiKeyNm"] == "SECRET" and params["rtnType"] == "json" and params["pageSize"] == 100
+
+
+def test_collect_centers_writes_keeps_old_on_failure_and_never_fails_run(tmp_path, monkeypatch, capsys):
+    import scripts.collect as collect
+
+    monkeypatch.setenv("YOUTH_POLICY_API_KEY", "SECRET123")
+    path = tmp_path / "youth_centers.json"
+    monkeypatch.setattr(collect, "CENTER_PATH", path)
+    monkeypatch.setattr(collect, "LIVE_PATH", tmp_path / "policies.json")
+    centers = youth_center.parse_records(find_records(CENTER_PAYLOAD), get_settings())
+    monkeypatch.setattr(collect.youth_center, "fetch", lambda s: centers)
+
+    assert collect.run(only="center") == 0
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["count"] == 2 and saved["centers"][0]["name"] == "전주시 청년센터"
+    before = path.read_text(encoding="utf-8")
+    assert collect.run(only="center") == 0 and path.read_text(encoding="utf-8") == before  # 변경 없으면 유지
+
+    def boom(s):
+        raise RuntimeError("403 apiKeyNm=SECRET123 not allowed")
+
+    monkeypatch.setattr(collect.youth_center, "fetch", boom)
+    assert collect.run(only="center") == 0  # 센터 실패가 수집 전체를 실패시키지 않음
+    err = capsys.readouterr().err
+    assert "SECRET123" not in err and "***" in err and path.read_text(encoding="utf-8") == before
+    monkeypatch.setattr(collect.youth_center, "fetch", lambda s: [])
+    assert collect.run(only="center") == 0 and path.read_text(encoding="utf-8") == before  # 0건이면 덮어쓰지 않음

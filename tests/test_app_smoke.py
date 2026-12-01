@@ -75,3 +75,24 @@ def test_region_map_panel_renders_selected_region():
     joined = " ".join(m.value for m in at.markdown)
     assert "군산시 조회 결과" in joined and "지역별 혜택 TOP 5" in joined
     assert "2026 전북청년 함께 두배적금" in joined  # 샘플 데이터의 군산시 사업이 목록에 나온다
+
+
+def test_region_panel_shows_youth_centers_when_collected():
+    import json
+    import os
+    from pathlib import Path
+
+    path = Path(os.environ["JEONBUK_DATA_DIR"]) / "youth_centers.json"
+    path.write_text(json.dumps({"centers": [
+        {"id": "center-1", "name": "군산 청년센터", "region": "군산시", "phone": "063-000-0000",
+         "address": "전북 군산시 테스트로 1", "url": "https://example.go.kr"},
+    ]}, ensure_ascii=False), encoding="utf-8")
+    try:
+        at = AppTest.from_file(APP, default_timeout=60)
+        at.session_state["map_sel"] = "군산시"
+        at.run()
+        assert not at.exception, at.exception
+        joined = " ".join(m.value for m in at.markdown)
+        assert "군산시 청년센터 1곳" in joined and "군산 청년센터" in joined and "청년센터 1곳" in joined
+    finally:
+        path.unlink(missing_ok=True)

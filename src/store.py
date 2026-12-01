@@ -56,7 +56,7 @@ def data_signature(data_dir: Path | None = None) -> str:
     """캐시 무효화용: 데이터 파일 수정시각 조합."""
     data_dir = data_dir or DATA_DIR
     parts = []
-    for name in (LIVE_FILE, SAMPLE_FILE):
+    for name in (LIVE_FILE, SAMPLE_FILE, "youth_centers.json"):
         p = data_dir / name
         parts.append(f"{name}:{p.stat().st_mtime_ns if p.exists() else 0}")
     return "|".join(parts)
