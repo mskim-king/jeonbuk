@@ -158,6 +158,42 @@ def map_payload(stats: MapStats, selected: str | None) -> dict:
     }
 
 
+def score_payload(scores: dict[str, dict], selected: str | None, lmin: str, lmax: str) -> dict:
+    """점수형 지도(예: 이사 추천). scores[지역] = {"score": 0~100, "rank": 순위, "tip": 말풍선 문구}."""
+    vals = [s["score"] for s in scores.values()]
+    lo, hi = min(vals), max(vals)
+    regions = []
+    for g in _geometry():
+        s = scores[g["name"]]
+        t = (s["score"] - lo) / (hi - lo) if hi > lo else 0.5
+        fill = heat_color(t)
+        regions.append(
+            {
+                "name": g["name"],
+                "short": g["name"][:-1],
+                "d": g["d"],
+                "x": g["x"],
+                "y": g["y"],
+                "count": s["score"],
+                "rank": s["rank"],
+                "tip": s["tip"],
+                "fill": fill,
+                "text": text_on(fill),
+                "halo": TEXT_DARK if text_on(fill) == TEXT_LIGHT else TEXT_LIGHT,
+            }
+        )
+    return {
+        "regions": regions,
+        "viewBox": view_box(),
+        "selected": selected or "",
+        "min": lo,
+        "max": hi,
+        "lmin": lmin,
+        "lmax": lmax,
+        "ramp": [c for _, c in RAMP],
+    }
+
+
 _component = components.declare_component("jeonbuk_heatmap", path=str(_COMPONENT_DIR))
 
 
@@ -165,3 +201,9 @@ def render_map(stats: MapStats, selected: str | None, key: str = "jb_map") -> st
     """지도를 그리고, 사용자가 누른 시·군 이름(없으면 None)을 돌려준다."""
     value = _component(payload=map_payload(stats, selected), default=None, key=key)
     return value if value in stats.regions else None
+
+
+def render_score_map(payload: dict, key: str) -> str | None:
+    """점수형 지도를 그리고 누른 시·군 이름(없으면 None)을 돌려준다."""
+    value = _component(payload=payload, default=None, key=key)
+    return value if value in set(REGIONS) else None

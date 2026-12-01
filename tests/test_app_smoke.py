@@ -150,3 +150,24 @@ def test_move_in_simulation_and_compare_views():
     at.radio(key="mv_view").set_value("지역 비교").run()
     assert not at.exception, at.exception
     assert "jb-cmp" in " ".join(m.value for m in at.markdown)
+
+
+def test_move_in_recommendation_map_and_add_button():
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.run()
+    at.radio(key="mv_view").set_value("이사 시뮬레이션").run()
+    assert not at.exception, at.exception
+    joined = " ".join(m.value for m in at.markdown)
+    assert "추천 지역 TOP 3" in joined
+    assert at.session_state["rec_sel"]
+    at.multiselect(key="rec_priorities").set_value([movein_core(), "주거", "청년센터"]).run()
+    assert not at.exception, at.exception
+    at.button(key="rec_add").click().run()
+    assert not at.exception, at.exception
+    assert at.session_state["rec_sel"] in at.session_state["sim_regions"]
+
+
+def movein_core():
+    from src import movein
+
+    return movein.CORE

@@ -341,6 +341,71 @@ with tab_move:
             "지금 상태", STATUSES,
             index=STATUSES.index(ss.profile.status) if ss.profile.status in STATUSES else 0, key="sim_status",
         )
+        sim_income = st.selectbox("가구 소득 (기준 중위소득)", list(INCOME_BANDS), key="sim_income")
+        sim_profile = Profile(age=int(sim_age), status=sim_status, income_band=sim_income)
+
+        # --- 조건에 맞는 지역 추천(지도) ---
+        st.markdown("##### 내 조건에 맞는 이사 지역 찾기")
+        priorities = st.multiselect(
+            "이사할 곳에서 중요하게 보는 것",
+            movein.PRIORITIES,
+            default=[movein.CORE, "주거"],
+            key="rec_priorities",
+            help="고른 항목의 지원 사업이 많고, 내 조건에 맞는 시·군일수록 점수가 높아요.",
+        )
+        if not priorities:
+            ui.empty_state("중요하게 보는 것을 골라 보세요", "하나 이상 고르면 지도에 추천 점수가 표시돼요.")
+        else:
+            rec = movein.recommend(policies, sim_profile, priorities, centers_by_region)
+            by_name = {x["region"]: x for x in rec}
+            ss.setdefault("rec_sel", rec[0]["region"])
+            scores = {
+                x["region"]: {
+                    "score": x["score"],
+                    "rank": x["rank"],
+                    "tip": f"추천 {x['score']}점 · {x['rank']}위",
+                }
+                for x in rec
+            }
+            rc1, rc2 = st.columns([11, 10], gap="medium")
+            with rc1:
+                payload = regionmap.score_payload(scores, ss.rec_sel, "추천도 낮음", "높음")
+                clicked_rec = regionmap.render_score_map(payload, key="rec_map")
+            if clicked_rec and clicked_rec != ss.rec_sel:
+                ss.rec_sel = clicked_rec
+                st.rerun()
+            with rc2:
+                st.markdown("**추천 지역 TOP 3**")
+                for x in rec[:3]:
+                    why = " · ".join(f"{t} {x['detail'][t]}{'곳' if t == movein.CENTER_PRIORITY else '건'}" for t in x["best"]) or "해당 사업이 적어요"
+                    st.markdown(
+                        f"<div class='jb-card' style='padding:8px 12px;margin:4px 0'><b>{x['rank']}위 {escape(x['region'])}</b>"
+                        f" <span style='color:#214295;font-weight:800'>{x['score']}점</span>"
+                        f"<div class='jb-meta'>{escape(why)}</div></div>",
+                        unsafe_allow_html=True,
+                    )
+                st.caption("※ 그 시·군 전용 사업을 내 조건으로 따진 참고용 점수예요. 지도에서 지역을 누르면 자세히 볼 수 있어요.")
+            sel_row = by_name[ss.rec_sel]
+            st.markdown(
+                f"**{ss.rec_sel}** · 추천 {sel_row['score']}점 ({sel_row['rank']}위)  \n"
+                + " · ".join(
+                    f"{t} {sel_row['detail'][t]}{'곳' if t == movein.CENTER_PRIORITY else '건'}" for t in priorities
+                )
+            )
+
+            def _add_to_sim(region: str) -> None:
+                cur = list(ss.get("sim_regions", []))
+                if region not in cur:
+                    ss.sim_regions = (cur + [region])[-3:]
+
+            st.button(
+                f"{ss.rec_sel}을(를) 아래 시뮬레이션에 담기",
+                key="rec_add",
+                on_click=_add_to_sim,
+                args=(ss.rec_sel,),
+            )
+
+        st.markdown("##### 가고 싶은 지역의 지원 자세히 보기")
         sim_regions = st.multiselect(
             "가고 싶은 시·군 (최대 3곳)", REGIONS,
             default=[ss.map_sel] if ss.map_sel else [], max_selections=3, key="sim_regions",
@@ -348,7 +413,6 @@ with tab_move:
         if not sim_regions:
             ui.empty_state("가고 싶은 지역을 골라 보세요", "한 곳만 골라도 괜찮아요. 여러 곳을 고르면 지역별로 비교해 드려요.")
         else:
-            sim_profile = Profile(age=int(sim_age), status=sim_status)
             with ui.loading("이사 지원을 찾는 중이에요…", 0.8):
                 sim = movein.simulate(policies, sim_profile, sim_regions)
             for r in sim_regions:

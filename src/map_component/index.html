@@ -36,7 +36,7 @@
   function showTip(r,evt){
     tip.innerHTML="<b></b><span></span>";
     tip.firstChild.textContent=r.name;
-    tip.lastChild.textContent="혜택 "+r.count+"건 · 도내 "+r.rank+"위";
+    tip.lastChild.textContent=r.tip||("혜택 "+r.count+"건 · 도내 "+r.rank+"위");
     var box=wrap.getBoundingClientRect();
     var sb=svg.getBoundingClientRect();
     var x=evt?evt.clientX-box.left:(sb.left-box.left)+((r.x-vb[0])/vb[2])*sb.width;
@@ -52,7 +52,7 @@
     while(svg.firstChild){svg.removeChild(svg.firstChild);}
     var order=p.regions.slice().sort(function(a,b){return (a.name===p.selected)-(b.name===p.selected);});
     order.forEach(function(r){
-      var path=el("path",{d:r.d,fill:r.fill,tabindex:"0",role:"button","aria-label":r.name+" 혜택 "+r.count+"건, 도내 "+r.rank+"위"});
+      var path=el("path",{d:r.d,fill:r.fill,tabindex:"0",role:"button","aria-label":r.tip?(r.name+" "+r.tip):(r.name+" 혜택 "+r.count+"건, 도내 "+r.rank+"위")});
       if(r.name===p.selected){path.setAttribute("class","sel");}
       path.addEventListener("mousemove",function(e){showTip(r,e);});
       path.addEventListener("mouseenter",function(e){showTip(r,e);});
@@ -67,8 +67,8 @@
       var t=el("text",{x:r.x,y:r.y,"text-anchor":"middle",fill:r.text,stroke:r.halo}); t.textContent=r.short; svg.appendChild(t);
       if(r.rank<=3){var k=el("text",{x:r.x,y:r.y+13,"text-anchor":"middle",fill:r.text,stroke:r.halo,"class":"rk"}); k.textContent=r.rank+"위"; svg.appendChild(k);}
     });
-    document.getElementById("lmin").textContent="혜택 적음 "+p.min+"건";
-    document.getElementById("lmax").textContent="많음 "+p.max+"건";
+    document.getElementById("lmin").textContent=p.lmin||("혜택 적음 "+p.min+"건");
+    document.getElementById("lmax").textContent=p.lmax||("많음 "+p.max+"건");
     document.getElementById("bar").style.background="linear-gradient(90deg,"+p.ramp.join(",")+")";
     fit();
   }

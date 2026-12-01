@@ -106,3 +106,59 @@ def simulate(policies: list[Policy], profile, regions: list[str]) -> dict[str, l
         rows.sort(key=lambda pv: (pv[1].level != ELIGIBLE, ALL_JEONBUK in pv[0].regions, pv[0].name))
         out[r] = rows
     return out
+
+
+CENTER_PRIORITY = "청년센터"
+PRIORITIES = [CORE, "주거", "일자리·창업", "결혼·출산·육아", "금융·교통", CENTER_PRIORITY]
+
+
+def recommend(
+    policies: list[Policy],
+    profile,
+    priorities: list[str],
+    centers_by_region: dict[str, list] | None = None,
+) -> list[dict]:
+    """조건(나이·상태·소득)과 중요하게 보는 항목으로 시·군을 점수(0~100) 매긴다.
+
+    그 시·군 전용 사업만 센다(전북 전체 대상은 모든 지역이 같아 점수에 영향이 없다).
+    해당 가능 1점, 확인 필요 0.5점을 항목별로 모은 뒤 지역 간 최댓값으로 맞춰 가중 평균한다.
+    """
+    from .eligibility import ELIGIBLE, MAYBE, evaluate
+
+    centers_by_region = centers_by_region or {}
+    grouped = group(policies)
+    use = [p for p in priorities if p in PRIORITIES] or [CORE]
+    raw: dict[str, dict[str, float]] = {}
+    detail: dict[str, dict[str, int]] = {}
+    for r in REGIONS:
+        prof = type(profile)(
+            age=profile.age, region=r, status=profile.status, income_band=profile.income_band
+        )
+        raw[r], detail[r] = {}, {}
+        for t in use:
+            if t == CENTER_PRIORITY:
+                n = len(centers_by_region.get(r, []))
+                raw[r][t], detail[r][t] = float(n), n
+                continue
+            pts, n = 0.0, 0
+            for p in grouped[t]:
+                if r not in p.regions:
+                    continue
+                level = evaluate(p, prof).level
+                if level == ELIGIBLE:
+                    pts, n = pts + 1.0, n + 1
+                elif level == MAYBE:
+                    pts, n = pts + 0.5, n + 1
+            raw[r][t], detail[r][t] = pts, n
+    top = {t: max((raw[r][t] for r in REGIONS), default=0) or 1 for t in use}
+    rows = []
+    for r in REGIONS:
+        score = round(sum(raw[r][t] / top[t] for t in use) / len(use) * 100)
+        parts = sorted(use, key=lambda t: -raw[r][t] / top[t])
+        rows.append({"region": r, "score": score, "detail": detail[r], "best": [t for t in parts if detail[r][t]][:2]})
+    rows.sort(key=lambda x: (-x["score"], REGIONS.index(x["region"])))
+    prev, prev_rank = None, 0
+    for i, row in enumerate(rows, 1):
+        row["rank"] = prev_rank if row["score"] == prev else i
+        prev, prev_rank = row["score"], row["rank"]
+    return rows

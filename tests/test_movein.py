@@ -68,3 +68,22 @@ def test_compare_and_simulate():
     sim = movein.simulate(items, Profile(age=27, status="미취업·구직 중"), ["정읍시", "익산시"])
     assert [p.name for p, _ in sim["정읍시"]] == ["전북청년 지역정착 지원사업", "정읍시 전입 청년 이사비용 지원"] or len(sim["정읍시"]) == 2
     assert all(p.name != "익산 전입 청년 웰컴박스" for p, _ in sim["정읍시"])  # 다른 지역 전용 사업은 제외
+
+
+def test_recommend_scores_regions_by_priorities():
+    from src.models import Profile
+
+    items = [
+        pol("익산 전입 청년 웰컴박스", "익산시"),
+        pol("익산시 전입 청년 이사비 지원", "익산시"),
+        pol("정읍시 청년 월세 지원", "정읍시"),
+        pol("전북청년 지역정착 지원사업", ALL_JEONBUK, org="전북특별자치도"),  # 전 지역 공통은 점수에 영향 없음
+    ]
+    prof = Profile(age=27, status="미취업·구직 중")
+    rows = movein.recommend(items, prof, [movein.CORE], {})
+    assert rows[0]["region"] == "익산시" and rows[0]["score"] == 100 and rows[0]["rank"] == 1
+    assert {r["region"]: r["score"] for r in rows}["정읍시"] == 0
+    both = movein.recommend(items, prof, [movein.CORE, "주거"], {"정읍시": [1, 2]})
+    assert len(both) == 14 and both[0]["rank"] == 1
+    centers = movein.recommend(items, prof, [movein.CENTER_PRIORITY], {"군산시": [1, 2], "전주시": [1]})
+    assert centers[0]["region"] == "군산시" and centers[0]["score"] == 100 and centers[0]["detail"][movein.CENTER_PRIORITY] == 2
