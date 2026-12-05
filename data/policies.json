@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-04 20:57 KST",
+  "updated_at": "2026-12-05 14:03 KST",
   "counts": {
     "youth": 784,
     "welfare": 294
@@ -5715,7 +5715,7 @@
       ],
       "summary": "부안군 캠핑장 시설을 관리·운영함으로써 변산해수욕장 대표 관광지 활성화 및 여가생활 보장 등",
       "benefit": "감면",
-      "eligibility_text": "대상 특성: 보훈대상자, 장애인, 저소득",
+      "eligibility_text": "대상 특성: 보훈대상자, 저소득, 장애인",
       "age_min": null,
       "age_max": null,
       "income_max_pct": null,
@@ -6498,7 +6498,7 @@
       "apply_start": "",
       "apply_end": "",
       "apply_url": "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00006483&wlfareInfoReldBztpCd=02",
-      "how_to_apply": "전화, 방문",
+      "how_to_apply": "방문, 전화",
       "documents": [],
       "source_url": "https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=WLF00006483&wlfareInfoReldBztpCd=02",
       "source_label": "복지로 지자체복지서비스 (한국사회보장정보원)",
