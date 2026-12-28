@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-10 20:55 KST",
+  "updated_at": "2026-12-28 12:46 KST",
   "counts": {
-    "youth": 784,
+    "youth": 785,
     "welfare": 294
   },
   "policies": [
@@ -28425,6 +28425,31 @@
       "how_to_apply": "",
       "documents": [],
       "source_url": "https://www.jeonbuk.go.kr/index.jeonbuk?menuCd=DOM_000000104015059002",
+      "source_label": "온통청년 청년정책 API",
+      "year": null,
+      "is_sample": false
+    },
+    {
+      "id": "youth-20261228005400215095",
+      "name": "청년 성장 프로젝트",
+      "category": "일자리",
+      "org": "전북특별자치도",
+      "regions": [
+        "전북 전체"
+      ],
+      "summary": "미취업 청년의 구직단념을 사전 예방",
+      "benefit": "미취업 청년 대상 맞춤형 프로그램 제공 및 청년고용정책 연계",
+      "eligibility_text": "",
+      "age_min": 18,
+      "age_max": 39,
+      "income_max_pct": null,
+      "statuses": [],
+      "apply_start": "",
+      "apply_end": "",
+      "apply_url": "https://litt.ly/jncyouthup",
+      "how_to_apply": "",
+      "documents": [],
+      "source_url": "https://litt.ly/jncyouthup",
       "source_label": "온통청년 청년정책 API",
       "year": null,
       "is_sample": false
