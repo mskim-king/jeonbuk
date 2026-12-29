@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-28 12:46 KST",
+  "updated_at": "2026-12-29 14:11 KST",
   "counts": {
-    "youth": 785,
+    "youth": 788,
     "welfare": 294
   },
   "policies": [
@@ -16008,31 +16008,6 @@
       "is_sample": false
     },
     {
-      "id": "youth-20250723005400211478",
-      "name": "기능성게임산업 육성산업",
-      "category": "교육·문화",
-      "org": "전북특별자치도",
-      "regions": [
-        "전북 전체"
-      ],
-      "summary": "기능성 게임 콘텐츠 제작지원, 도내 기업 경쟁력 강화 및 마케팅 지원, 인력양성 등 지원",
-      "benefit": "기능성 게임 콘텐츠 제작지원, 도내 기업 경쟁력 강화 및 마케팅 지원, 인력양성 등 지원",
-      "eligibility_text": "",
-      "age_min": null,
-      "age_max": null,
-      "income_max_pct": null,
-      "statuses": [],
-      "apply_start": "",
-      "apply_end": "",
-      "apply_url": "",
-      "how_to_apply": "",
-      "documents": [],
-      "source_url": "",
-      "source_label": "온통청년 청년정책 API",
-      "year": null,
-      "is_sample": false
-    },
-    {
       "id": "youth-20250723005400211480",
       "name": "소규모 문화예술공간 구축사업",
       "category": "교육·문화",
@@ -16080,33 +16055,6 @@
         "지원서"
       ],
       "source_url": "http://www.jifa.or.kr",
-      "source_label": "온통청년 청년정책 API",
-      "year": null,
-      "is_sample": false
-    },
-    {
-      "id": "youth-20250723005400211485",
-      "name": "영화영상활성화 지원사업(주민시네마스쿨 운영)",
-      "category": "교육·문화",
-      "org": "전북특별자치도",
-      "regions": [
-        "전북 전체"
-      ],
-      "summary": "지역 주민들에게 영화.영상 미디어 콘넨츠 제작 교육을 제공하고, 다양한 영화영상문화 활동에 대한 지원과 지역문화의 주체로 성장할 수 있는 기회 제공",
-      "benefit": "지역의 영화·영상 영역에 대한 맞춤형 지원과 지역 주민이 영상 제작 교육 후 제작자 또는 영상 교육자로 성장할 수 있도록 지원",
-      "eligibility_text": "",
-      "age_min": null,
-      "age_max": null,
-      "income_max_pct": null,
-      "statuses": [],
-      "apply_start": "2025-05-12",
-      "apply_end": "2025-07-23",
-      "apply_url": "https://0simi.org",
-      "how_to_apply": "전주시민미디어센터 홈페이지 신청서 작성 후 이메일 접수",
-      "documents": [
-        "신청서"
-      ],
-      "source_url": "https://0simi.org",
       "source_label": "온통청년 청년정책 API",
       "year": null,
       "is_sample": false
@@ -28450,6 +28398,160 @@
       "how_to_apply": "",
       "documents": [],
       "source_url": "https://litt.ly/jncyouthup",
+      "source_label": "온통청년 청년정책 API",
+      "year": null,
+      "is_sample": false
+    },
+    {
+      "id": "youth-20261228005400215096",
+      "name": "전북청년 2027 (전북청년 미술운영)",
+      "category": "금융·자산",
+      "org": "전북특별자치도 도립미술관",
+      "regions": [
+        "전북 전체"
+      ],
+      "summary": "전북 청년미술가의 창작활동 지속성 확보 및 안정적인 환경 제공으로 창작역량 강화 및 활동기반 마련",
+      "benefit": "ㅇ (사업 대상) - (학생 여부) 학생여부 무관 - (연령 기준) 39세 이하 - (소득 기준) 소득 무관 - (취창업 여부) 취·창업 무관 - (기타 조건) (공통) 39세 이하, 개인전 3회 이상이면서 (선택)전북 연고 요건(거주·작업실·출생) 중 1개 이상 해당 ㅇ (사업 내용) - 전북 청년미술가 기획전시 개최 및 작품제작비 지원 - 비평가 1:1 매칭 등 전문가 교류를 통한 창작역량 강화 및 네트워크 구축",
+      "eligibility_text": "(공통) 1, 2번이 모두 해당되면서, (선택) 1개의 항목이 해당된 자 (공통) 1. 공고년도 기준 39세 이하 (1986년 1월 1일 이후 출생) 2. 개인전 3회 이상 개최한 자(아트페어 부스전, 갤러리 카페 등 제외) (선택) 1개의 항목만 해당되어도 조건 충족 ① 공고일 기준 전라북도에 주민등록을 두고 3년 이상 거주하면서 전라북도에서 작품활동을 하는 작가 ② 공고일 기준 전라북도에 3년 이상 작업실을 두고 전라북도에서 작품활동을 하는 작가 ③ 전라북도에서 출생하였거나 12년 이상 주민등록을 두고 거주한 자로서 전라북도외(해외포함)에서 작품활동을 하는 작가 ※ 공고일 기준 최근 3년 이내 활동 증빙자료 제출 · 미성년자 및 피성년후견인 · 대한민국 국적이 아닌 개인 · 기존 전북청년 선정자 지원 불가 · 공금 횡령 등 각종 부패행위에 연루되거나 관련된 자 · 성희롱, 성폭력 등의 사유로 기소 중이거나 형 집행 중인 자 · 지원신청사업과 관련하여 표절·임금체불 등의 사유로 기",
+      "age_min": 18,
+      "age_max": 39,
+      "income_max_pct": null,
+      "statuses": [],
+      "apply_start": "",
+      "apply_end": "",
+      "apply_url": "https://www.jma.go.kr/bbs/board.php?bo_id=notice",
+      "how_to_apply": "이메일 접수 (마감시간 도착분까지 유효 / 방문 및 우편접수 불가)",
+      "documents": [
+        "1) 지원신청서 1부 <별지 1호 서식> (PDF 변환하여 제출)",
+        "2) 신작 제작 계획서 1부 <별지 2호 서식> (PDF 변환하여 제출)",
+        "3) 개인정보 수집·이용 동의서 1부 <별지 3호 서식> (PDF 변환하여 제출)",
+        "4) 개인전 3회 증빙자료",
+        "- 개인전 개최확인서",
+        "도록",
+        "보도자료",
+        "증빙사진 등 (별도 양식 없음)",
+        "5) 지원 자격 증명 서류 (해당하는 1개 항목의 자료 제출)"
+      ],
+      "source_url": "https://www.jma.go.kr/bbs/board.php?bo_id=notice",
+      "source_label": "온통청년 청년정책 API",
+      "year": null,
+      "is_sample": false
+    },
+    {
+      "id": "youth-20261228005400215097",
+      "name": "청년축산인육성교육",
+      "category": "교육·문화",
+      "org": "전북특별자치도 축산연구소",
+      "regions": [
+        "전북 전체"
+      ],
+      "summary": "도내 축산업 희망 청년을 대상으로 한우 사양, 개량, 번식 이론교육 및 인공수정 실습교육 진행하여 역량강화도모",
+      "benefit": "한우 사양, 개량, 번식 이론교육 및 인공수정 실습",
+      "eligibility_text": "",
+      "age_min": 19,
+      "age_max": 45,
+      "income_max_pct": null,
+      "statuses": [],
+      "apply_start": "2026-01-01",
+      "apply_end": "2026-10-28",
+      "apply_url": "https://agriedu.net/adm/courseManage/ojt#appPage_grid",
+      "how_to_apply": "",
+      "documents": [],
+      "source_url": "https://agriedu.net/adm/courseManage/ojt#appPage_grid",
+      "source_label": "온통청년 청년정책 API",
+      "year": null,
+      "is_sample": false
+    },
+    {
+      "id": "youth-20261228005400215098",
+      "name": "지역특성화산업 전문인력 양성사업",
+      "category": "교육·문화",
+      "org": "전북특별자치도",
+      "regions": [
+        "전북 전체"
+      ],
+      "summary": "- 대학과 기업이 함께 기업 수요에 맞춘 특성화과정을 운영하여 도내 기업에 필요한 전문인력 양성 - 참여학생의 도내 기업 취업 및 지역 정착을 지원하여 우수 인력의 도외 유출 방지",
+      "benefit": "참여학생의 지역성장인재지원금, 특성화과정 운영에 수반되는 직간접비 지원",
+      "eligibility_text": "○ 해당 학년도에 4년제 대학 3학년 또는 4학년(전문대학은 2학년 또는 3학년) ○ 학칙에 따른 졸업예정일이 2월임 ○ \"상법\"에 따른 회사의 대표이사 또는 등기된 이사 또는 감사가 아님 ○ 병역을 마쳤거나 면제받았거나, 의무가 없음 ※ 전북 소재 대학에 재학중인 대학생만 참여가능(거주지는 상관없음)",
+      "age_min": 18,
+      "age_max": 39,
+      "income_max_pct": null,
+      "statuses": [],
+      "apply_start": "2027-01-06",
+      "apply_end": "2027-01-28",
+      "apply_url": "https://www.jeonbuk.go.kr/board/list.jeonbuk?boardId=BBS_0000129&menuCd=DOM_000000102002005000&contentsSid=1379&cpath=",
+      "how_to_apply": "○ 대학과 기업이 컨소시엄을 구성해 신청 ○ 모든 서류는 제출 기한 내 전자우편 접수 - 전북특별자치도 홈페이지(www.jeonbuk.go.kr) > 공고/고시에서 다운로드 받아 사용 - (재)전북테크노파크 홈페이지(www.jbtp.or.kr) > 사업공고에서 다운로드 받아 사용",
+      "documents": [
+        "[양식 1] 사업계획서",
+        "[양식 1-1] 확약서",
+        "[양식 1-2] 대학부담금 부담 확약서",
+        "[양식 2] 참여기업 리스트",
+        "[양식 3] 사업비 편성",
+        "[양식 4] 채용 확약서",
+        "채용 우대 확약서"
+      ],
+      "source_url": "https://www.jbtp.or.kr/board/list.jbtp?menuCd=DOM_000000102001000000&listCel=1&boardId=BBS_0000006&startPage=1&orderBy=&gubun=&searchType=DATA_TITLE&keyword=",
+      "source_label": "온통청년 청년정책 API",
+      "year": null,
+      "is_sample": false
+    },
+    {
+      "id": "youth-20261228005400215099",
+      "name": "학예사 인턴 운영",
+      "category": "금융·자산",
+      "org": "전북특별자치도 도립미술관",
+      "regions": [
+        "전북 전체"
+      ],
+      "summary": "지역 시각예술분야 맞춤 지원을 통해 청년 일자리를 창출하여 전북지역의 청년 학예인력을 양성하고, 미술관 전문 학예업무 인력을 확보하는 선순환 생태계를 조성",
+      "benefit": "ㅇ (사업 대상) 시각예술분야 취업준비생, 「학예사 자격증(정학예사 3급)」 취득을 희망하는 미술 분야 대학 졸업생 및 대학원생 - (학생 여부) 비학생 - (연령 기준) 18~39세 - (소득 기준) 소득 무관 - (취창업 여부) 취업준비생 - (기타 조건) 관련 분야 4년제 정규대학 학사 졸업자 및 석사 수료 이상, 준학예사 자격증 취득자 ㅇ (사업 내용) - 「박물관·미술관 학예사 자격증」 취득을 위한 미술관 실습업무 제공 및 시각예술분야 청년 학예인력 양성 - 본관 및 서울분관 전시 기획·설치·운영, 교육·홍보 업무 등 현장 실습",
+      "eligibility_text": "(필수) 만 18세 이상 만 39세 이하의 청년 (공고일 기준) 1. 고등교육법에 의해 설치된 4년제 정규대학의 관련분야 학사 졸업자 2. 고등교육법에 의해 설치된 4년제 정규대학의 관련분야 석사 졸업자 또는 수료자 3. 준학예사 자격증을 취득한 자 ※ 필수사항에 해당하면서 1,2,3 각 호에 1개 이상 해당자 ※ 관련 분야 - 미술이론(미술사학과, 미학과, 예술학 등) 관련학과 - 미술실기(회화과, 조소과, 판화과, 사진과, 공예과, 뉴미디어 등) 관련학과 - 미술기타(시각디자인, 산업디자인, 영상, 공간디자인 등) 관련학과 1. 피성년후견인 2. 파산선고를 받고 복권되지 아니한 사람 3. 금고 이상의 실형을 선고받고 그 집행이 끝나거나(집행이 끝난 것으로 보는 경우를 포함한다) 집행이 면제된 날부터 5년이 지나지 아니한 사람 4. 금고 이상의 형의 집행유예를 선고받고 그 집행유예기간이 끝난 날부터 2년이 지나지 아니한 사람 5. 금고 이상의 형의 선고유예를 선고받고 그 선고유예기",
+      "age_min": 18,
+      "age_max": 39,
+      "income_max_pct": null,
+      "statuses": [],
+      "apply_start": "",
+      "apply_end": "",
+      "apply_url": "https://www.jma.go.kr/bbs/board.php?bo_id=notice",
+      "how_to_apply": "전형절차 : 서류 및 면접 * (평정요소) ① 학예연구원으로서의 정신자세, ② 전문지식과 그 응용능력, ③ 의사표현의 정확성과 논리성, ④ 예의·품행 및 성실성, ⑤ 협력적, 적극적 자세 및 발전가능성 접수방법 - 제출처 : Lfaye1213@korea.kr (전자우편(e-mail)으로만 접수) ※ 방문 및 우편접수는 받지 않음",
+      "documents": [
+        "1. 응시원서 1부 (별지1호)",
+        "2. 개인정보 수집 및 이용 동의서 1부 (별지2호)",
+        "3. 공정채용확인서 1부 (별지3호)",
+        "4. 자기소개서 1부 (별지4호)",
+        "5. 직무수행계획서 1부 (별지5호)",
+        "6. 학위 증명서 사본 각 1부",
+        "- (학사) 졸업증명서",
+        "- (석사) 졸업증명서 또는 수료증명서",
+        "7. 경력(재직)증명서",
+        "자격증 사본 등 입증서류 각 1부"
+      ],
+      "source_url": "https://www.jma.go.kr/bbs/board.php?bo_id=notice",
+      "source_label": "온통청년 청년정책 API",
+      "year": null,
+      "is_sample": false
+    },
+    {
+      "id": "youth-20261228005400215100",
+      "name": "반도체 특성화대학 지원사업",
+      "category": "교육·문화",
+      "org": "교육부 인공지능인재지원국 인공지능융합인재양성과",
+      "regions": [
+        "전북 전체"
+      ],
+      "summary": "차세대 모빌리티용 '반도체융합전공' 이수체계 개발 및 운영, 공동기술개발과제 추진 등 산학협력 프로그램 활성화 등",
+      "benefit": "○ 반도체 융합전공 교육과정 개발 및 운영 ○ 취업역량 강화 프로그램 운영(인적성 검사 지원, 생성형 AI 활용 교육 제공 등) ○ 글로벌 대학 및 기업 연계 실험, 실습 프로그램 운영 ○ 도내 반도체 기업과 산학연계 프로그램 운영(연구과제 수행 및 수요 밀착형 기술 지도 등)",
+      "eligibility_text": "",
+      "age_min": null,
+      "age_max": null,
+      "income_max_pct": null,
+      "statuses": [],
+      "apply_start": "",
+      "apply_end": "",
+      "apply_url": "https://www.juice-semi.kr/jbnu/main/",
+      "how_to_apply": "",
+      "documents": [],
+      "source_url": "https://www.juice-semi.kr/jbnu/main/",
       "source_label": "온통청년 청년정책 API",
       "year": null,
       "is_sample": false
