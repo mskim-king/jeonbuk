@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-29 14:11 KST",
+  "updated_at": "2026-12-30 13:00 KST",
   "counts": {
-    "youth": 788,
+    "youth": 793,
     "welfare": 294
   },
   "policies": [
@@ -21465,6 +21465,31 @@
       "is_sample": false
     },
     {
+      "id": "youth-20260921005400113468",
+      "name": "청년 경제금융 토크콘서트",
+      "category": "금융·자산",
+      "org": "교육부",
+      "regions": [
+        "전북 전체"
+      ],
+      "summary": "K-MOOC 강좌와 연계한 청년 대상 경제금융 토크콘서트 개최",
+      "benefit": "대학, 관련 공공기관 등과 연계, 협업하여 재무설계, 금융사기 예방법 등 청년 실생활에 필요한 경제 금융 정보를 효과적으로 제공하기 위하여 토크콘서트 형식으로 추진하고, K-MOOC 강좌로 제공 * 11.24.(화) 13:00~17:00, 서울 어울림플라자 / 11.28.(토) 14:00~17:00, 경기 하남시 카페 라누벨",
+      "eligibility_text": "",
+      "age_min": null,
+      "age_max": null,
+      "income_max_pct": null,
+      "statuses": [],
+      "apply_start": "2026-11-06",
+      "apply_end": "2026-11-23",
+      "apply_url": "https://www.kmooc.kr",
+      "how_to_apply": "추후 별도 안내",
+      "documents": [],
+      "source_url": "https://www.kmooc.kr",
+      "source_label": "온통청년 청년정책 API",
+      "year": null,
+      "is_sample": false
+    },
+    {
       "id": "youth-20260921005400113469",
       "name": "찾아가는 청년주거 상담소",
       "category": "주거",
@@ -28378,6 +28403,31 @@
       "is_sample": false
     },
     {
+      "id": "youth-20261228005400115102",
+      "name": "지역성장 인재양성체계(앵커)",
+      "category": "교육·문화",
+      "org": "교육부 고등평생정책실 대학지원관",
+      "regions": [
+        "전북 전체"
+      ],
+      "summary": "대학지원의 행정적, 재정적 권한을 지자체에 위임 및 이양하고 지역발전과 연계한 전략적 지원으로 지역과 대학의 동반성장을 추진하는 체계",
+      "benefit": "○ 지자체, 대학, 산업계, 지역혁신기관이 협력체계를 구축하고, 지역산업과 연계한 인재양성과 연구개발 추진 ○ 산업현장 실무인재 양성 및 대학 내 창업 활성화, 해외 우수인재 유치 및 정착 지원 ○ 중장년층과 은퇴자 등을 대상으로 평생직업교육을 실시하고, 대학이 없는 시군에도 커뮤니티 캠퍼스를 구축 및 운영 ○ 시군과 협력하여 지역 현안을 발굴하고 해결하며, 초중고교-대학과 연계하여 교육혁신과 지역정착 지원",
+      "eligibility_text": "",
+      "age_min": null,
+      "age_max": null,
+      "income_max_pct": null,
+      "statuses": [],
+      "apply_start": "",
+      "apply_end": "",
+      "apply_url": "https://jbiu.or.kr/",
+      "how_to_apply": "",
+      "documents": [],
+      "source_url": "https://jbiu.or.kr/",
+      "source_label": "온통청년 청년정책 API",
+      "year": null,
+      "is_sample": false
+    },
+    {
       "id": "youth-20261228005400215095",
       "name": "청년 성장 프로젝트",
       "category": "일자리",
@@ -28552,6 +28602,89 @@
       "how_to_apply": "",
       "documents": [],
       "source_url": "https://www.juice-semi.kr/jbnu/main/",
+      "source_label": "온통청년 청년정책 API",
+      "year": null,
+      "is_sample": false
+    },
+    {
+      "id": "youth-20261228005400215101",
+      "name": "2027년 동계 청년 행정인턴 사업(구 대학생 행정인턴 사업) 모집 공고",
+      "category": "교육·문화",
+      "org": "전북특별자치도 익산시",
+      "regions": [
+        "익산시"
+      ],
+      "summary": "관내 청년들에게 시정을 비롯한 공공기관 실무 경험 기회를 제공하여 다양한 직무를 체험하고 취업경쟁력 강화",
+      "benefit": "가. 근무기간: 2027. 1. 18.(월) ~ 2. 12.(금) [4주간] 나. 근무장소: 익산시청 내 부서 및 관내 공공·유관기관 다. 모집인원: 100명 라. 근무시간: 1일 8시간(09:00~18:00), 주 40시간 근무 마. 보수: 시급 10,700원, 교통비 5,000원/일, 주휴수당 지급(4주 만근 시 215만원 정도/고용·산재보험료 포함)",
+      "eligibility_text": "① 근무지 배치 후 취소자 ② 3일 이상 무단 결근자 ③ 근무시작일 무단 결근자 ④ 대학생 행정인턴사업 기참여자 및 중도포기자 신청 불가",
+      "age_min": 18,
+      "age_max": 39,
+      "income_max_pct": null,
+      "statuses": [],
+      "apply_start": "2026-12-29",
+      "apply_end": "2027-01-06",
+      "apply_url": "https://www.iksan.go.kr/board/post/view.do?boardUid=ff80808199dd1d7d0199e15235920a20&menuUid=ff80808198eafcbd019902aad8302bfa&postUid=4028a611a27f09a801a2ba80f1d823e3",
+      "how_to_apply": "○ 신청접수 가. 신청기간: 2026. 12. 29.(화) ~ 2027. 1. 6.(수) 18:00 / 토, 일, 공휴일 제외 나. 신청자격: 공고일 기준(2026. 12. 28.) 익산시에 1년 이상 주민등록을 두고있는 18세 이상 ~ 39세 이하 청년(1987. 1. 1. ~2008. 12. 31. 출생자) 다. 신청방법: 주소지 읍·면·동 행정복지센터 또는 익산 청년시청(중앙로 22-202, 중앙동) 방문 접수",
+      "documents": [
+        "① 참여 신청서 및 붙임 문서 1",
+        "2",
+        "3 각 1부",
+        "② 주민등록초본(주소 이력",
+        "주민등록번호 뒷자리 포함) 1부",
+        "③ 우선선발 증빙서류 (해당자에 한함)",
+        "* 우선선발대상자 증빙서류에 관한 자세한 사항은 공고문 참조"
+      ],
+      "source_url": "https://www.iksan.go.kr/board/post/view.do?boardUid=ff80808199dd1d7d0199e15235920a20&menuUid=ff80808198eafcbd019902aad8302bfa&postUid=4028a611a27f09a801a2ba80f1d823e3",
+      "source_label": "온통청년 청년정책 API",
+      "year": null,
+      "is_sample": false
+    },
+    {
+      "id": "youth-20261228005400215106",
+      "name": "전북형 신기술 콘텐츠 융복합 아카데미 조성",
+      "category": "금융·자산",
+      "org": "전북특별자치도",
+      "regions": [
+        "전북 전체"
+      ],
+      "summary": "글로벌 경쟁력을 갖춘 신기술 콘텐츠 현장 실무형 교육을 통한 콘텐츠 전문인력 양성 및 도내 콘텐츠기업 양질의 인력 확보",
+      "benefit": "- 신기술 콘텐츠 전문인력 양성교육 및 취업(교육 50명, 취업 15명) - 신기술 활용 지역현안해결 콘텐츠 개발 고도화 지원(2식) - (전북대) 전문가 멘토링 도내 대학생 콘텐츠 개발지원 운영(5식)",
+      "eligibility_text": "",
+      "age_min": 19,
+      "age_max": 39,
+      "income_max_pct": null,
+      "statuses": [],
+      "apply_start": "",
+      "apply_end": "",
+      "apply_url": "https://www.jcon.or.kr/",
+      "how_to_apply": "",
+      "documents": [],
+      "source_url": "https://www.jcon.or.kr/",
+      "source_label": "온통청년 청년정책 API",
+      "year": null,
+      "is_sample": false
+    },
+    {
+      "id": "youth-20261228005400215107",
+      "name": "문화콘텐츠 진로·직업 원스톱 지원사업",
+      "category": "금융·자산",
+      "org": "전북특별자치도",
+      "regions": [
+        "전북 전체"
+      ],
+      "summary": "전북 청소년·대학생 대상 콘텐츠 진로탐색 교육을 통해 지역 콘텐츠 인재를 양성하고 청년 정착 및 콘텐츠산업 활성화에 기여",
+      "benefit": "- AI 콘텐츠 제작 프로그램 활용 진로직업 탐색교육(529명) - (전북대) 디지털 인문학 융복합 콘텐츠 실습 프로그램 운영(3식) - (우석대) 공유협력대학 콘텐츠 융복합 프로젝트(1식)",
+      "eligibility_text": "",
+      "age_min": 15,
+      "age_max": 39,
+      "income_max_pct": null,
+      "statuses": [],
+      "apply_start": "",
+      "apply_end": "",
+      "apply_url": "https://www.jcon.or.kr/",
+      "how_to_apply": "",
+      "documents": [],
+      "source_url": "https://www.jcon.or.kr/",
       "source_label": "온통청년 청년정책 API",
       "year": null,
       "is_sample": false
